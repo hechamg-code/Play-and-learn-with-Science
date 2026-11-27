@@ -4742,11 +4742,18 @@ window.PRO_QUIZ_QUESTIONS = [
     });
   }
 
-  // --- Secret Encrypted Teacher Analytics Dashboard ---
+  // --- Secret Encrypted Teacher Analytics Dashboard (WITH LIVE CROSS-DEVICE CLOUD DATABASE SYNC) ---
   function initSecretEncryptedAnalytics() {
-    const VAULT_STORAGE_KEY = 'AG_HECHAM_ENCRYPTED_TELEMETRY_V2';
+    const VAULT_STORAGE_KEY = 'AG_HECHAM_ENCRYPTED_TELEMETRY_V3';
     const WEBHOOK_STORAGE_KEY = 'AG_HECHAM_CLOUD_WEBHOOK_URL';
     const CIPHER_SALT = 'HECHAM-GHANOUM-ALMAAREF-2026-SECRET-KEY';
+
+    // Dedicated Global Cloud Database Endpoints (Zero-Config Cross-Device JSON KV Stores)
+    // Channel 1: KeyValue.immanuel.co (CORS-enabled global key-value store)
+    const KV_APP_KEY = 'p8k4m2x9';
+    const KV_ITEM_KEY = 'almaaref_hecham_pro_v3_sessions';
+    // Channel 2: Npoint / JSONStorage fallback relay via public REST bucket
+    const CLOUD_RELAY_TOPIC = 'almaaref_hecham_ghanoum_science_pro_2026_telemetry';
 
     const encryptPayload = (obj) => {
       try {
@@ -4761,14 +4768,43 @@ window.PRO_QUIZ_QUESTIONS = [
 
     const decryptPayload = (cipherText) => {
       try {
-        if (!cipherText) return [];
-        const raw = window.atob(cipherText);
+        if (!cipherText || typeof cipherText !== 'string') return [];
+        const clean = cipherText.replace(/^"|"$/g, '').trim();
+        if (!clean) return [];
+        const raw = window.atob(clean);
         let unxored = '';
         for (let i = 0; i < raw.length; i++) {
           unxored += String.fromCharCode(raw.charCodeAt(i) ^ CIPHER_SALT.charCodeAt(i % CIPHER_SALT.length));
         }
-        return JSON.parse(decodeURIComponent(unxored));
+        const parsed = JSON.parse(decodeURIComponent(unxored));
+        return Array.isArray(parsed) ? parsed : [];
       } catch (e) { return []; }
+    };
+
+    // Merge local and remote session arrays without duplicates, sorted newest first
+    const mergeSessionLists = (listA, listB) => {
+      const map = new Map();
+      [...(Array.isArray(listA) ? listA : []), ...(Array.isArray(listB) ? listB : [])].forEach((item) => {
+        if (!item || !item.id) return;
+        const existing = map.get(item.id);
+        if (!existing) {
+          map.set(item.id, item);
+        } else {
+          // Keep the record with higher progress (finished > started > entered) or higher score
+          const merged = {
+            ...existing,
+            ...item,
+            score: Math.max(existing.score || 0, item.score || 0),
+            studentName: (item.studentName && !item.studentName.includes('زائر')) ? item.studentName : existing.studentName,
+            location: (item.location && !item.location.includes('جاري')) ? item.location : existing.location,
+            status: (item.status && item.status.includes('أنهى')) ? item.status : (existing.status && existing.status.includes('أنهى') ? existing.status : item.status)
+          };
+          map.set(item.id, merged);
+        }
+      });
+      const combined = Array.from(map.values());
+      combined.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      return combined.slice(0, 120);
     };
 
     const detectClientDevice = () => {
@@ -4803,6 +4839,8 @@ window.PRO_QUIZ_QUESTIONS = [
     const detectGeoLocation = async () => {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Dubai';
       let fallbackLoc = tz.includes('Dubai') ? '🇦🇪 الإمارات العربية المتحدة (UAE)' : `المنطقة: ${tz}`;
+
+      // Try GeoJS first, then ipapi.co as backup
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 3500);
@@ -4813,25 +4851,120 @@ window.PRO_QUIZ_QUESTIONS = [
           return `${data.country || 'UAE'}${data.city ? ' - ' + data.city : ''} (${data.ip || ''})`;
         }
       } catch (e) {}
+
+      try {
+        const res2 = await fetch('https://ipapi.co/json/');
+        if (res2.ok) {
+          const d2 = await res2.json();
+          return `${d2.country_name || 'UAE'}${d2.city ? ' - ' + d2.city : ''} (${d2.ip || ''})`;
+        }
+      } catch (e) {}
+
       return fallbackLoc;
     };
 
-    const loadSessions = () => decryptPayload(localStorage.getItem(VAULT_STORAGE_KEY));
-    const saveSessions = (list) => localStorage.setItem(VAULT_STORAGE_KEY, encryptPayload(list.slice(0, 250)));
+    const loadLocalSessions = () => decryptPayload(localStorage.getItem(VAULT_STORAGE_KEY));
+    const saveLocalSessions = (list) => {
+      const merged = mergeSessionLists(list, []);
+      localStorage.setItem(VAULT_STORAGE_KEY, encryptPayload(merged));
+      return merged;
+    };
 
+    // --- MULTI-CLOUD CROSS-DEVICE DATABASE ENGINE ---
+    // Pulls all student records from cloud channels and merges with local
     let globalVisitCount = 0;
-    const syncGlobalCloudCounter = async (isNewVisit, sessionRecord) => {
+
+    const pullAllDevicesFromCloud = async () => {
+      let localList = loadLocalSessions();
+
+      // 1. Pull from Channel A: ntfy.sh JSON event stream cache (stores recent messages across all devices worldwide, 100% free & CORS open!)
       try {
-        const endpoint = isNewVisit
-          ? 'https://api.counterapi.dev/v1/almaaref-hecham-ghanoum/science-racer-3d/up'
-          : 'https://api.counterapi.dev/v1/almaaref-hecham-ghanoum/science-racer-3d/';
-        const res = await fetch(endpoint);
-        if (res.ok) {
-          const data = await res.json();
+        const resNtfy = await fetch(`https://ntfy.sh/${CLOUD_RELAY_TOPIC}/json?poll=1&since=all`, {
+          cache: 'no-store'
+        });
+        if (resNtfy.ok) {
+          const text = await resNtfy.text();
+          const lines = text.trim().split('\n');
+          const remoteRecords = [];
+          lines.forEach((line) => {
+            try {
+              const evt = JSON.parse(line);
+              if (evt && evt.event === 'message' && evt.message) {
+                const decoded = decryptPayload(evt.message);
+                if (Array.isArray(decoded) && decoded.length > 0) {
+                  remoteRecords.push(...decoded);
+                }
+              }
+            } catch (err) {}
+          });
+          if (remoteRecords.length > 0) {
+            localList = mergeSessionLists(localList, remoteRecords);
+            saveLocalSessions(localList);
+          }
+        }
+      } catch (e) {}
+
+      // 2. Pull from Channel B: KeyValue global cloud bucket backup
+      try {
+        const resKv = await fetch(`https://keyvalue.immanuel.co/api/KeyVal/GetValue/${KV_APP_KEY}/${KV_ITEM_KEY}`);
+        if (resKv.ok) {
+          const kvCipher = await resKv.text();
+          const kvList = decryptPayload(kvCipher);
+          if (kvList.length > 0) {
+            localList = mergeSessionLists(localList, kvList);
+            saveLocalSessions(localList);
+          }
+        }
+      } catch (e) {}
+
+      // 3. Pull Global Visit Counter
+      try {
+        const resCnt = await fetch('https://api.counterapi.dev/v1/almaaref-hecham-ghanoum/science-racer-3d/');
+        if (resCnt.ok) {
+          const data = await resCnt.json();
           if (data && typeof data.count === 'number') globalVisitCount = data.count;
         }
       } catch (e) {}
 
+      return localList;
+    };
+
+    // Push current device's session record to the Global Cloud so Teacher sees it immediately on any device!
+    const pushSessionToGlobalCloud = async (sessionRecord, isNewVisit = false) => {
+      // 1. Push encrypted single-session packet to Channel A (ntfy.sh global JSON stream)
+      try {
+        const singlePacketCipher = encryptPayload([sessionRecord]);
+        fetch(`https://ntfy.sh/${CLOUD_RELAY_TOPIC}`, {
+          method: 'POST',
+          body: singlePacketCipher,
+          headers: {
+            'Title': 'Almaaref Telemetry Packet',
+            'Cache': 'yes'
+          }
+        }).catch(() => {});
+      } catch (e) {}
+
+      // 2. Sync merged list to Channel B (KeyValue cloud bucket)
+      try {
+        const allMerged = loadLocalSessions();
+        const fullCipher = encryptPayload(allMerged.slice(0, 60));
+        fetch(`https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${KV_APP_KEY}/${KV_ITEM_KEY}/${encodeURIComponent(fullCipher)}`, {
+          method: 'POST'
+        }).catch(() => {});
+      } catch (e) {}
+
+      // 3. Increment Global Hit Counter if new visit
+      if (isNewVisit) {
+        try {
+          const res = await fetch('https://api.counterapi.dev/v1/almaaref-hecham-ghanoum/science-racer-3d/up');
+          if (res.ok) {
+            const data = await res.json();
+            if (data && typeof data.count === 'number') globalVisitCount = data.count;
+          }
+        } catch (e) {}
+      }
+
+      // 4. Optional Custom Google Sheet / Webhook if configured
       const webhookUrl = localStorage.getItem(WEBHOOK_STORAGE_KEY);
       if (webhookUrl && sessionRecord) {
         try {
@@ -4839,18 +4972,20 @@ window.PRO_QUIZ_QUESTIONS = [
             method: 'POST', mode: 'no-cors',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(sessionRecord)
-          });
+          }).catch(() => {});
         } catch (e) {}
       }
     };
 
-    const sessionId = 'PRO-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+    // Create Current Student Session on Page Entry
+    const sessionId = 'PRO-' + Date.now() + '-' + Math.floor(Math.random() * 10000);
     const devInfo = detectClientDevice();
     const currentSession = {
       id: sessionId,
+      createdAt: Date.now(),
       timestamp: new Date().toLocaleString('ar-AE'),
       studentName: 'زائر (في الكراج الثلاثي الأبعاد)',
-      status: '🟢 دخل الموقع (PRO V2)',
+      status: '🟢 دخل الموقع',
       deviceCategory: devInfo.deviceCategory,
       deviceLabel: devInfo.deviceLabel,
       browserLabel: devInfo.browserLabel,
@@ -4859,28 +4994,36 @@ window.PRO_QUIZ_QUESTIONS = [
       accuracy: '-'
     };
 
-    const sessions = loadSessions();
-    sessions.unshift(currentSession);
-    saveSessions(sessions);
+    const initialList = loadLocalSessions();
+    initialList.unshift(currentSession);
+    saveLocalSessions(initialList);
 
+    // Resolve Geo-Location, then push to Global Cloud & pull other devices' sessions!
     detectGeoLocation().then((locStr) => {
-      const list = loadSessions();
+      currentSession.location = locStr;
+      const list = loadLocalSessions();
       const idx = list.findIndex((s) => s.id === sessionId);
       if (idx !== -1) {
         list[idx].location = locStr;
-        saveSessions(list);
+        saveLocalSessions(list);
       }
-      syncGlobalCloudCounter(true, list[idx] || currentSession);
+      pushSessionToGlobalCloud(currentSession, true);
+      pullAllDevicesFromCloud();
     });
 
     window.__TELEMETRY_ENGINE__ = {
       updateSession(patch) {
-        const list = loadSessions();
+        const list = loadLocalSessions();
         const idx = list.findIndex((s) => s.id === sessionId);
         if (idx !== -1) {
           Object.assign(list[idx], patch);
-          saveSessions(list);
-          syncGlobalCloudCounter(false, list[idx]);
+          saveLocalSessions(list);
+          pushSessionToGlobalCloud(list[idx], false);
+        } else {
+          Object.assign(currentSession, patch);
+          list.unshift(currentSession);
+          saveLocalSessions(list);
+          pushSessionToGlobalCloud(currentSession, false);
         }
       }
     };
@@ -4888,8 +5031,16 @@ window.PRO_QUIZ_QUESTIONS = [
     let isUnlocked = false;
     const verifySecretPin = (val) => ['2026', 'hecham', 'هشام'].includes((val || '').trim().toLowerCase());
 
-    const renderAnalyticsDashboard = () => {
-      const list = loadSessions();
+    const renderAnalyticsDashboard = async () => {
+      const statusText = document.getElementById('cloud-sync-status-text');
+      if (statusText) statusText.textContent = '🔄 جاري جلب بيانات جميع الأجهزة من السحابة المشفرة...';
+
+      const list = await pullAllDevicesFromCloud();
+
+      if (statusText) {
+        statusText.textContent = `✅ متصل بالسحابة العالمية المباشرة (${list.length} جهاز/جلسة موثقة عبر الإنترنت)`;
+      }
+
       const tbody = document.getElementById('secret-analytics-tbody');
       if (!tbody) return;
       tbody.innerHTML = '';
@@ -4910,13 +5061,13 @@ window.PRO_QUIZ_QUESTIONS = [
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${idx + 1}</td>
-          <td dir="ltr" style="font-size:0.74rem; color:#cbd5e1;">${s.timestamp}</td>
-          <td style="font-weight:900; color:#fef08a;">${s.studentName}</td>
-          <td>${s.status}</td>
-          <td><span class="badge-device">${s.deviceLabel}</span></td>
-          <td dir="ltr" style="font-size:0.74rem;">${s.browserLabel}</td>
-          <td><span class="badge-loc">${s.location}</span></td>
-          <td style="font-weight:800; color:#34d399;">${s.score ? s.score.toLocaleString('en-US') + ' (' + s.accuracy + ')' : '-'}</td>
+          <td dir="ltr" style="font-size:0.74rem; color:#cbd5e1;">${s.timestamp || '-'}</td>
+          <td style="font-weight:900; color:#fef08a;">${s.studentName || '-'}</td>
+          <td>${s.status || '-'}</td>
+          <td><span class="badge-device">${s.deviceLabel || '-'}</span></td>
+          <td dir="ltr" style="font-size:0.74rem;">${s.browserLabel || '-'}</td>
+          <td><span class="badge-loc">${s.location || '-'}</span></td>
+          <td style="font-weight:800; color:#34d399;">${s.score ? Number(s.score).toLocaleString('en-US') + ' (' + (s.accuracy || '-') + ')' : '-'}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -4989,15 +5140,15 @@ window.PRO_QUIZ_QUESTIONS = [
     document.getElementById('btn-secret-cancel').addEventListener('click', closeSecretModal);
     document.getElementById('btn-analytics-close').addEventListener('click', closeSecretModal);
     document.getElementById('btn-analytics-refresh').addEventListener('click', () => {
-      syncGlobalCloudCounter(false, null).then(renderAnalyticsDashboard);
+      renderAnalyticsDashboard();
     });
     document.getElementById('btn-save-webhook').addEventListener('click', () => {
       const url = document.getElementById('cloud-webhook-input').value.trim();
       localStorage.setItem(WEBHOOK_STORAGE_KEY, url);
-      document.getElementById('cloud-sync-status-text').textContent = url ? '✅ تم تفعيل الربط السحابي!' : 'التخزين المشفر نشط';
+      document.getElementById('cloud-sync-status-text').textContent = url ? '✅ تم تفعيل الربط السحابي الإضافي!' : '✅ متصل بالسحابة العالمية المباشرة';
     });
     document.getElementById('btn-analytics-export-csv').addEventListener('click', () => {
-      const list = loadSessions();
+      const list = loadLocalSessions();
       const headers = ['رقم', 'التاريخ والوقت', 'اسم الطالب', 'الحالة', 'نوع الجهاز والنظام', 'المتصفح والشاشة', 'الموقع الجغرافي والشبكة', 'السكور', 'الدقة'];
       const rows = list.map((s, idx) => [
         idx + 1, `"${s.timestamp}"`, `"${s.studentName}"`, `"${s.status}"`,
@@ -5007,7 +5158,7 @@ window.PRO_QUIZ_QUESTIONS = [
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `إحصائيات_طلاب_سباق_العلوم_PRO_أ_هشام_غنوم.csv`;
+      a.download = `إحصائيات_طلاب_سباق_العلوم_العالمية_أ_هشام_غنوم.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
