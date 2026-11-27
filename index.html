@@ -1,0 +1,5033 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سباق العلوم PRO 3D: HORIZON EDITION | إعداد: أ.هشام غنوم</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --bg-dark: #050914;
+  --glass-bg: rgba(7, 13, 29, 0.62);
+  --glass-border: rgba(0, 242, 254, 0.42);
+  --gold: #fbbf24;
+  --cyan: #00f2fe;
+  --crimson: #f43f5e;
+  --emerald: #10b981;
+  --purple: #c084fc;
+  --text-main: #f8fafc;
+  --text-muted: #cbd5e1;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+body, html {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Cairo', sans-serif;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+}
+
+#game-canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+}
+
+/* Post-Processing Screen Overlays */
+.nitro-overlay, .hyper-drs-overlay, .damage-overlay, .slomo-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.nitro-overlay {
+  background: radial-gradient(circle at center, transparent 52%, rgba(0, 242, 254, 0.35) 100%);
+  box-shadow: inset 0 0 100px rgba(0, 242, 254, 0.55);
+}
+.hyper-drs-overlay {
+  background: radial-gradient(circle at center, transparent 48%, rgba(245, 158, 11, 0.38) 100%);
+  box-shadow: inset 0 0 115px rgba(251, 191, 36, 0.65);
+}
+.damage-overlay {
+  background: radial-gradient(circle at center, transparent 52%, rgba(239, 68, 68, 0.45) 100%);
+}
+.slomo-overlay {
+  background: radial-gradient(circle at center, transparent 45%, rgba(56, 189, 248, 0.28) 100%);
+  box-shadow: inset 0 0 130px rgba(125, 211, 252, 0.5);
+}
+.nitro-overlay.active, .hyper-drs-overlay.active, .damage-overlay.active, .slomo-overlay.active {
+  opacity: 1;
+}
+
+/* Top Bar */
+.top-school-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 46px;
+  z-index: 25;
+  background: linear-gradient(90deg, rgba(6, 12, 28, 0.92), rgba(15, 28, 65, 0.92), rgba(6, 12, 28, 0.92));
+  border-bottom: 1.5px solid rgba(251, 191, 36, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  backdrop-filter: blur(10px);
+}
+.school-right, .school-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.pro-edition-pill {
+  background: linear-gradient(135deg, #00f2fe, #7c3aed);
+  color: #fff;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 6px;
+  letter-spacing: 0.5px;
+  box-shadow: 0 0 12px rgba(0, 242, 254, 0.5);
+}
+.school-title { color: #f8fafc; }
+.subject-title { color: var(--cyan); }
+.principal-title { color: #e2e8f0; margin-left: 6px; }
+.divider { color: rgba(255, 255, 255, 0.28); }
+
+.author-badge {
+  background: linear-gradient(135deg, #fbbf24, #d97706);
+  color: #090d16;
+  font-weight: 900;
+  font-size: 0.95rem;
+  padding: 2px 18px;
+  border-radius: 999px;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.75);
+  border: 1.5px solid #fef3c7;
+  cursor: pointer;
+}
+
+.icon-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  width: 31px;
+  height: 31px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s ease;
+}
+.icon-btn:hover {
+  background: rgba(0, 242, 254, 0.25);
+  border-color: var(--cyan);
+}
+.pause-top-btn {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: var(--gold);
+}
+.pause-top-btn.is-paused {
+  background: rgba(16, 185, 129, 0.35);
+  border-color: #10b981;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+}
+
+/* HUD Layer */
+.hud-layer {
+  position: fixed;
+  inset: 46px 0 0 0;
+  z-index: 10;
+  pointer-events: none;
+}
+.hud-layer.hud-minimized #question-cockpit,
+.hud-layer.hud-minimized #q-options-grid {
+  opacity: 0.08;
+  pointer-events: none;
+}
+.hidden { display: none !important; }
+
+/* TOP QUESTION HUD */
+.top-question-hud {
+  pointer-events: auto;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(900px, 75vw);
+  background: var(--glass-bg);
+  border: 1.5px solid var(--glass-border);
+  border-radius: 14px;
+  padding: 7px 16px 9px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.boss-question-glow {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 32px rgba(245, 158, 11, 0.6) !important;
+}
+.shield-active-glow {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 32px rgba(56, 189, 248, 0.75) !important;
+}
+
+.top-hud-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+.meta-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.stage-pill {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(59, 130, 246, 0.35));
+  border: 1px solid #c084fc;
+  color: #f3e8ff;
+  font-weight: 900;
+  font-size: 0.74rem;
+  padding: 1px 9px;
+  border-radius: 999px;
+}
+.position-pill {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(217, 119, 6, 0.3));
+  border: 1px solid var(--gold);
+  color: #fef08a;
+  font-family: 'Orbitron', 'Cairo', sans-serif;
+  font-weight: 900;
+  font-size: 0.76rem;
+  padding: 1px 10px;
+  border-radius: 999px;
+}
+.hud-q-counter {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.74rem;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+.q-system-badge {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid #34d399;
+  color: #a7f3d0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 1px 9px;
+  border-radius: 999px;
+}
+.q-code-badge {
+  background: rgba(0, 242, 254, 0.18);
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.track-mini-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  max-width: 190px;
+  min-width: 115px;
+}
+.hud-distance {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: var(--cyan);
+}
+.track-bar-outer {
+  position: relative;
+  flex: 1;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+}
+.track-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00f2fe, #10b981, #fbbf24);
+  transition: width 0.4s ease;
+}
+.track-car-marker {
+  position: absolute;
+  top: 50%;
+  right: 0%;
+  transform: translate(50%, -50%) scaleX(-1);
+  font-size: 0.95rem;
+  transition: right 0.4s ease;
+}
+.track-finish-flag {
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.85rem;
+}
+
+.timer-container {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid var(--gold);
+  padding: 1px 10px;
+  border-radius: 999px;
+}
+.timer-seconds {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 0.85rem;
+  color: var(--gold);
+}
+.timer-container.danger {
+  background: rgba(239, 68, 68, 0.32);
+  border-color: #ef4444;
+  animation: pulseDanger 0.55s infinite alternate;
+}
+@keyframes pulseDanger {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
+}
+
+.timer-progress-bar {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.timer-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #10b981, #fbbf24, #ef4444);
+  transition: width 0.25s linear;
+}
+
+.question-heading {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-align: center;
+  line-height: 1.36;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+/* Engineer Radio Hint Banner */
+.engineer-radio-banner {
+  margin-top: 5px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(2, 132, 199, 0.35), rgba(15, 23, 42, 0.88));
+  border: 1px solid #38bdf8;
+  color: #bae6fd;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* SIDE WING OPTIONS */
+.side-wings-options {
+  pointer-events: none;
+  position: absolute;
+  top: 122px;
+  left: 14px;
+  right: 14px;
+  display: grid;
+  grid-template-columns: minmax(235px, 315px) 1fr minmax(235px, 315px);
+  grid-template-rows: auto auto;
+  gap: 9px;
+  align-items: start;
+}
+.side-wings-options .option-btn:nth-child(1) { grid-column: 1; grid-row: 1; }
+.side-wings-options .option-btn:nth-child(2) { grid-column: 1; grid-row: 2; }
+.side-wings-options .option-btn:nth-child(3) { grid-column: 3; grid-row: 1; }
+.side-wings-options .option-btn:nth-child(4) { grid-column: 3; grid-row: 2; }
+
+.option-btn {
+  pointer-events: auto;
+  background: rgba(8, 16, 36, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border-radius: 12px;
+  padding: 8px 12px;
+  color: #f8fafc;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.83rem;
+  font-weight: 700;
+  text-align: right;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  backdrop-filter: blur(6px);
+  transition: all 0.18s ease;
+  line-height: 1.34;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.option-btn:hover:not(:disabled),
+.option-btn.keyboard-focus:not(:disabled) {
+  background: rgba(0, 242, 254, 0.22);
+  border-color: var(--cyan);
+  transform: translateY(-2px);
+  box-shadow: 0 0 18px rgba(0, 242, 254, 0.35);
+}
+.option-btn.eliminated-5050 {
+  opacity: 0.22 !important;
+  filter: grayscale(1);
+  pointer-events: none;
+  text-decoration: line-through;
+}
+
+.option-key-badge {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(0, 242, 254, 0.22);
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.option-btn.correct {
+  background: rgba(16, 185, 129, 0.45) !important;
+  border-color: #10b981 !important;
+  color: #ecfdf5 !important;
+  box-shadow: 0 0 22px rgba(16, 185, 129, 0.65);
+}
+.option-btn.correct .option-key-badge {
+  background: #10b981;
+  color: #052e16;
+}
+.option-btn.wrong {
+  background: rgba(239, 68, 68, 0.45) !important;
+  border-color: #ef4444 !important;
+  color: #fef2f2 !important;
+}
+.option-btn.wrong .option-key-badge {
+  background: #ef4444;
+  color: #fff;
+}
+
+/* Feedback Panel */
+.feedback-panel {
+  margin-top: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(9, 16, 34, 0.88);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+}
+.feedback-content-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.feedback-status-title { font-weight: 900; font-size: 0.84rem; }
+.feedback-speed-delta {
+  font-family: 'Orbitron', 'Cairo', sans-serif;
+  font-weight: 900;
+  font-size: 0.76rem;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+.feedback-explanation {
+  font-size: 0.76rem;
+  color: #e2e8f0;
+  flex: 1;
+  min-width: 210px;
+}
+.btn-next-compact {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 900;
+  padding: 4px 13px;
+  border-radius: 8px;
+  border: 1px solid #a7f3d0;
+  cursor: pointer;
+}
+.btn-pitstop-glow {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #090d16;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 900;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 1px solid #fef3c7;
+  cursor: pointer;
+  animation: pulseDanger 0.7s infinite alternate;
+}
+
+/* ==========================================================================
+   TACTICAL ERS POWER-UPS DECK (F1 Esports Tactical Skills)
+   ========================================================================== */
+.tactical-skills-deck {
+  pointer-events: auto;
+  position: absolute;
+  bottom: 112px;
+  right: 14px;
+  width: 280px;
+  background: var(--glass-bg);
+  border: 1px solid rgba(0, 242, 254, 0.32);
+  border-radius: 12px;
+  padding: 7px 10px;
+  backdrop-filter: blur(8px);
+}
+.deck-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--cyan);
+  margin-bottom: 3px;
+}
+.ers-bar-outer {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 7px;
+}
+.ers-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #00f2fe, #a855f7, #fbbf24);
+  box-shadow: 0 0 10px #00f2fe;
+  transition: width 0.35s ease;
+}
+.skills-buttons-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.skill-card-btn {
+  position: relative;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 5px 7px;
+  color: #fff;
+  font-family: 'Cairo', sans-serif;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-align: right;
+  transition: all 0.18s ease;
+}
+.skill-card-btn:hover:not(:disabled) {
+  background: rgba(0, 242, 254, 0.2);
+  border-color: var(--cyan);
+  transform: translateY(-1px);
+}
+.skill-card-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.skill-card-btn.active-skill {
+  background: rgba(16, 185, 129, 0.35);
+  border-color: #10b981;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+}
+.drs-skill {
+  border-color: rgba(251, 191, 36, 0.5);
+}
+.sk-key {
+  background: rgba(251, 191, 36, 0.22);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.62rem;
+  font-weight: 900;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+.sk-icon { font-size: 0.9rem; }
+.sk-name {
+  font-size: 0.68rem;
+  font-weight: 800;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sk-uses {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.62rem;
+  color: #34d399;
+  font-weight: 900;
+}
+
+/* ==========================================================================
+   FORZA HORIZON STYLE SKILL CHAIN POPUP FEED
+   ========================================================================== */
+.horizon-skill-feed {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 12;
+}
+.horizon-toast {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.92), rgba(217, 119, 6, 0.92));
+  color: #090d16;
+  font-weight: 900;
+  font-size: 0.92rem;
+  padding: 4px 18px;
+  border-radius: 999px;
+  border: 2px solid #fef3c7;
+  box-shadow: 0 0 25px rgba(251, 191, 36, 0.8);
+  animation: horizonPop 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes horizonPop {
+  0% { opacity: 0; transform: scale(0.5) translateY(20px); }
+  20% { opacity: 1; transform: scale(1.08) translateY(0); }
+  80% { opacity: 1; transform: scale(1) translateY(-10px); }
+  100% { opacity: 0; transform: scale(0.9) translateY(-28px); }
+}
+
+/* Bottom Right Mini Radar & Telemetry */
+.bottom-right-telemetry {
+  position: absolute;
+  bottom: 10px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+.mini-radar-box {
+  width: 280px;
+  background: var(--glass-bg);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  padding: 5px 10px 8px;
+  backdrop-filter: blur(6px);
+}
+.radar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+  color: #94a3b8;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+.rank-pill {
+  color: var(--gold);
+  font-weight: 900;
+}
+.radar-track-line {
+  position: relative;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+.radar-dot {
+  position: absolute;
+  top: 50%;
+  transform: translate(50%, -50%);
+  font-size: 0.78rem;
+  transition: right 0.35s ease;
+}
+.player-dot {
+  z-index: 3;
+  font-size: 0.95rem;
+  filter: drop-shadow(0 0 6px #00f2fe);
+}
+
+.telemetry-stats-row {
+  display: flex;
+  gap: 6px;
+}
+.stat-pill {
+  background: var(--glass-bg);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 9px;
+  padding: 3px 10px;
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.gold-pill { border-bottom: 2.5px solid var(--gold); }
+.cyan-pill { border-bottom: 2.5px solid var(--cyan); }
+.crowd-pill { border-bottom: 2.5px solid var(--emerald); }
+.hud-driver-tag { color: var(--gold); font-weight: 800; font-size: 0.76rem; }
+.s-lbl { font-size: 0.68rem; color: var(--text-muted); font-weight: 800; }
+.s-val { font-family: 'Orbitron', 'Cairo', sans-serif; font-size: 0.94rem; font-weight: 900; color: #fff; }
+.crowd-status-text { font-size: 0.72rem; font-weight: 800; color: #34d399; }
+
+.laptop-keys-strip {
+  background: rgba(8, 15, 34, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 3px 9px;
+  display: flex;
+  gap: 8px;
+  font-size: 0.67rem;
+  color: #cbd5e1;
+}
+.laptop-keys-strip kbd {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.62rem;
+  color: var(--gold);
+}
+
+/* Bottom Left F1 Speedometer + RPM LED Strip */
+.speedometer-widget {
+  position: absolute;
+  bottom: 12px;
+  left: 16px;
+  width: 152px;
+  height: 152px;
+  background: radial-gradient(circle, rgba(13, 23, 48, 0.82) 60%, rgba(5, 9, 20, 0.92) 100%);
+  border-radius: 50%;
+  border: 2px solid rgba(0, 242, 254, 0.45);
+  box-shadow: 0 0 25px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(6px);
+}
+.rpm-leds-strip {
+  position: absolute;
+  top: -14px;
+  display: flex;
+  gap: 4px;
+  background: rgba(5, 9, 20, 0.9);
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.rpm-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+}
+.rpm-led.g.lit { background: #10b981; box-shadow: 0 0 8px #10b981; }
+.rpm-led.r.lit { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+.rpm-led.b.lit { background: #00f2fe; box-shadow: 0 0 10px #00f2fe; }
+
+.gauge-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(135deg);
+}
+.gauge-bg-ring {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 12;
+  stroke-dasharray: 430 580;
+  stroke-linecap: round;
+}
+.gauge-active-ring {
+  fill: none;
+  stroke-width: 12;
+  stroke-dasharray: 0 580;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.2s ease;
+}
+.gauge-center { text-align: center; z-index: 2; }
+.gear-drs-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.gear-indicator {
+  background: rgba(251, 191, 36, 0.2);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 0.72rem;
+  padding: 0 6px;
+  border-radius: 5px;
+}
+.drs-lamp {
+  background: rgba(255, 255, 255, 0.1);
+  color: #64748b;
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 0.58rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.drs-lamp.active {
+  background: #10b981;
+  color: #052e16;
+  box-shadow: 0 0 10px #10b981;
+}
+.speed-number {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #fff;
+  text-shadow: 0 0 10px rgba(0, 242, 254, 0.7);
+}
+.speed-unit {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.62rem;
+  color: var(--cyan);
+}
+.nitro-ready-tag {
+  font-size: 0.54rem;
+  font-weight: 900;
+  color: #10b981;
+}
+
+/* ==========================================================================
+   3D SHOWROOM GARAGE MODAL & SMART DIAGNOSTIC FINISH CARD
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 46px 0 0 0;
+  z-index: 30;
+  background: rgba(4, 8, 20, 0.35);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.modal-card {
+  width: min(860px, 96vw);
+  max-height: calc(100vh - 68px);
+  overflow-y: auto;
+  background: linear-gradient(160deg, rgba(11, 20, 46, 0.88), rgba(6, 10, 24, 0.93));
+  border: 2px solid rgba(251, 191, 36, 0.55);
+  border-radius: 22px;
+  padding: 18px 24px;
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85);
+  text-align: center;
+}
+.garage-top-badges {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.ribbon-credit {
+  display: inline-block;
+  background: linear-gradient(135deg, #fbbf24, #d97706);
+  color: #090d16;
+  font-weight: 900;
+  font-size: 0.92rem;
+  padding: 2px 18px;
+  border-radius: 999px;
+}
+.pro-version-tag {
+  background: rgba(0, 242, 254, 0.18);
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font-size: 0.78rem;
+  font-weight: 900;
+  padding: 2px 12px;
+  border-radius: 999px;
+}
+.school-sub-header {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.main-game-title {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 10px;
+}
+.title-3d {
+  font-size: 1.85rem;
+  font-weight: 900;
+  background: linear-gradient(90deg, #00f2fe, #ffffff, #fbbf24);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.title-sub { font-size: 0.82rem; color: var(--gold); }
+
+.garage-layout-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 12px;
+  margin-bottom: 14px;
+  text-align: right;
+}
+.driver-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+.input-group label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--cyan);
+  margin-bottom: 3px;
+}
+.input-group input, .select-input {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+.color-swatches {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 32px;
+}
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.45);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.color-swatch.active {
+  transform: scale(1.22);
+  border-color: #fff;
+}
+
+.car-specs-box {
+  background: rgba(0, 242, 254, 0.05);
+  border: 1px solid rgba(0, 242, 254, 0.25);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.specs-title {
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.spec-bar-row {
+  font-size: 0.74rem;
+  color: #e2e8f0;
+  margin-bottom: 6px;
+}
+.s-track {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+.s-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #00f2fe, #10b981, #fbbf24);
+  transition: width 0.35s ease;
+}
+.pro-features-mini-list {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.73rem;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.75);
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+.modal-actions-row {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.btn-start-huge {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  font-family: 'Cairo', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 900;
+  padding: 8px 26px;
+  border-radius: 12px;
+  border: 2px solid #a7f3d0;
+  cursor: pointer;
+  box-shadow: 0 0 22px rgba(16, 185, 129, 0.6);
+}
+.btn-primary-glow {
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  color: #fff;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 800;
+  padding: 6px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--cyan);
+  cursor: pointer;
+}
+.btn-secondary-outline {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--gold);
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 800;
+  padding: 8px 20px;
+  border-radius: 12px;
+  border: 1.5px solid var(--gold);
+  cursor: pointer;
+}
+.btn-danger-ghost {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  cursor: pointer;
+}
+
+/* Finish Card & Smart Review */
+.trophy-giant { font-size: 3.4rem; }
+.finish-title { font-size: 1.55rem; font-weight: 900; }
+.finish-subtitle { font-size: 1.05rem; font-weight: 800; color: var(--gold); margin-bottom: 10px; }
+.finish-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.f-stat-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+}
+.f-label { font-size: 0.72rem; color: var(--text-muted); }
+.f-val { font-size: 1.1rem; font-weight: 900; }
+.gold-text { color: var(--gold); }
+.green-text { color: #34d399; }
+.cyan-text { color: var(--cyan); }
+
+.smart-review-container {
+  text-align: right;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(244, 63, 94, 0.4);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+.review-heading {
+  font-size: 0.86rem;
+  color: #fda4af;
+  margin-bottom: 6px;
+}
+.smart-review-list {
+  max-height: 145px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.review-item {
+  background: rgba(255, 255, 255, 0.04);
+  border-right: 3px solid #10b981;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+}
+.review-item strong { color: #fde68a; display: block; }
+.review-item span { color: #a7f3d0; }
+
+/* Leaderboard Table */
+.table-wrapper {
+  max-height: 290px;
+  overflow-y: auto;
+  margin: 12px 0 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.leaderboard-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.leaderboard-table th, .leaderboard-table td {
+  padding: 8px 10px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.leaderboard-table th {
+  background: rgba(0, 242, 254, 0.18);
+  color: var(--cyan);
+  font-weight: 800;
+  position: sticky;
+  top: 0;
+}
+
+/* Signatures & 8K Hologram Watermark */
+.floating-signature {
+  position: fixed;
+  top: 54px;
+  left: 14px;
+  z-index: 15;
+  background: rgba(9, 14, 28, 0.82);
+  border: 1.5px solid var(--gold);
+  color: var(--gold);
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.sig-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+
+.hologram-8k-watermark {
+  position: fixed;
+  top: 52px;
+  right: 16px;
+  z-index: 16;
+  pointer-events: none;
+  perspective: 900px;
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.1) 0%, rgba(16, 185, 129, 0.06) 45%, rgba(251, 191, 36, 0.12) 100%);
+  border: 1px solid rgba(0, 242, 254, 0.42);
+  box-shadow: 0 0 24px rgba(0, 242, 254, 0.25), inset 0 0 18px rgba(0, 242, 254, 0.18);
+  backdrop-filter: blur(4px);
+  animation: holoFloat3D 5.5s ease-in-out infinite;
+  overflow: hidden;
+}
+.holo-rings-3d {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.holo-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.8px dashed rgba(0, 242, 254, 0.85);
+}
+.holo-ring.r1 { animation: holoSpin3D_A 4s linear infinite; }
+.holo-ring.r2 {
+  inset: 4px;
+  border-style: solid;
+  border-color: rgba(251, 191, 36, 0.85);
+  animation: holoSpin3D_B 3s linear infinite reverse;
+}
+.holo-prism-body { display: flex; align-items: center; gap: 8px; }
+.holo-crown-icon { font-size: 1.1rem; filter: drop-shadow(0 0 10px #00f2fe); }
+.holo-text-stack { display: flex; flex-direction: column; line-height: 1.15; }
+.holo-main-motto {
+  font-size: 0.94rem;
+  font-weight: 900;
+  background: linear-gradient(90deg, #00f2fe 0%, #ffffff 35%, #fbbf24 70%, #00f2fe 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: holoShimmer8K 3.5s linear infinite;
+}
+.holo-sub-tag {
+  font-family: 'Orbitron', 'Cairo', sans-serif;
+  font-size: 0.54rem;
+  font-weight: 800;
+  color: rgba(224, 242, 254, 0.78);
+}
+.holo-scanline {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(0, 242, 254, 0.9), rgba(251, 191, 36, 0.9), transparent);
+  animation: holoScanSweep 2.8s ease-in-out infinite;
+}
+
+@keyframes holoFloat3D {
+  0%, 100% { transform: perspective(900px) rotateY(-8deg) rotateX(4deg) translateY(0px); }
+  50% { transform: perspective(900px) rotateY(8deg) rotateX(-4deg) translateY(-3px); }
+}
+@keyframes holoSpin3D_A {
+  0% { transform: rotateX(55deg) rotateY(0deg) rotateZ(0deg); }
+  100% { transform: rotateX(55deg) rotateY(360deg) rotateZ(360deg); }
+}
+@keyframes holoSpin3D_B {
+  0% { transform: rotateY(55deg) rotateX(0deg) rotateZ(0deg); }
+  100% { transform: rotateY(55deg) rotateX(360deg) rotateZ(360deg); }
+}
+@keyframes holoShimmer8K {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+@keyframes holoScanSweep {
+  0% { top: -10%; opacity: 0; }
+  50% { opacity: 0.85; }
+  100% { top: 110%; opacity: 0; }
+}
+
+/* Secret Teacher Analytics Dashboard */
+.secret-auth-card { width: min(480px, 92vw); border-color: #00f2fe; }
+.secret-pin-box { display: flex; gap: 10px; margin: 14px 0 6px; }
+.secret-pin-box input {
+  flex: 1;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1.5px solid var(--cyan);
+  color: #fff;
+  font-family: 'Orbitron', 'Cairo', sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  padding: 8px 14px;
+  border-radius: 10px;
+  text-align: center;
+}
+.secret-error-msg { color: #fb7185; font-size: 0.82rem; font-weight: 800; }
+.secret-dashboard-card { width: min(1140px, 96vw); padding: 18px 22px; text-align: right; border-color: #00f2fe; }
+.secret-dash-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+.secret-header-actions { display: flex; gap: 8px; align-items: center; }
+.analytics-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+.kpi-box {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(0, 242, 254, 0.28);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+}
+.kpi-label { font-size: 0.75rem; color: #94a3b8; font-weight: 700; }
+.kpi-val { font-family: 'Orbitron', 'Cairo', sans-serif; font-size: 1.4rem; font-weight: 900; }
+.kpi-sub { font-size: 0.68rem; color: #64748b; }
+.cloud-sync-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(0, 242, 254, 0.07);
+  border: 1px solid rgba(0, 242, 254, 0.25);
+  border-radius: 10px;
+  padding: 6px 12px;
+  margin-bottom: 8px;
+  font-size: 0.78rem;
+}
+.cloud-status-left { display: flex; align-items: center; gap: 8px; color: #34d399; font-weight: 800; }
+.cloud-config-right { display: flex; align-items: center; gap: 6px; flex: 1; max-width: 520px; }
+.cloud-config-right input {
+  flex: 1;
+  background: rgba(9, 14, 28, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.76rem;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+.analytics-table th, .analytics-table td { font-size: 0.78rem; padding: 7px 8px; }
+.badge-device {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.72rem;
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+.badge-loc {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.72rem;
+  background: rgba(168, 85, 247, 0.18);
+  color: #d8b4fe;
+}
+.secret-dash-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+
+@media (max-width: 950px) {
+  .garage-layout-grid { grid-template-columns: 1fr; }
+  .side-wings-options { grid-template-columns: 1fr 1fr; top: 132px; }
+  .side-wings-options .option-btn:nth-child(1) { grid-column: 1; grid-row: 1; }
+  .side-wings-options .option-btn:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .side-wings-options .option-btn:nth-child(3) { grid-column: 2; grid-row: 1; }
+  .side-wings-options .option-btn:nth-child(4) { grid-column: 2; grid-row: 2; }
+  .tactical-skills-deck { display: none; }
+}
+
+</style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <div id="game-canvas-container"></div>
+
+  <!-- High-Speed Radial Warp & Post-Processing Overlays -->
+  <div id="nitro-overlay" class="nitro-overlay"></div>
+  <div id="hyper-drs-overlay" class="hyper-drs-overlay"></div>
+  <div id="damage-overlay" class="damage-overlay"></div>
+  <div id="slomo-overlay" class="slomo-overlay"></div>
+
+  <!-- Official Top Bar -->
+  <header class="top-school-bar">
+    <div class="school-right">
+      <span class="pro-edition-pill">PRO V2 • HORIZON EDITION</span>
+      <span class="school-title">مدرسة المعارف حلقة ثالثة بنين</span>
+      <span class="divider">|</span>
+      <span class="subject-title">العلوم للصف العاشر عام</span>
+    </div>
+    <div class="school-center">
+      <div class="author-badge" title="إعداد: أ.هشام غنوم">إعداد: أ.هشام غنوم</div>
+    </div>
+    <div class="school-left">
+      <span class="principal-title">مديرة المدرسة: أ.نوال غريب</span>
+      <button id="btn-pause-toggle" class="icon-btn pause-top-btn" title="إيقاف مؤقت / استئناف (P)">⏸️</button>
+      <button id="btn-hud-toggle" class="icon-btn" title="إخفاء/إظهار السؤال (H)">👁️</button>
+      <button id="btn-weather-toggle" class="icon-btn" title="تغيير الطقس والمطر (M)">🌧️</button>
+      <button id="btn-sound-toggle" class="icon-btn" title="كتم/تشغيل الصوت">🔊</button>
+      <button id="btn-camera-toggle" class="icon-btn" title="تغيير زاوية الكاميرا (C)">🎥</button>
+      <button id="btn-leaderboard-open" class="icon-btn" title="لوحة الصدارة (L)">🏆</button>
+    </div>
+  </header>
+
+  <!--Persistent Signatures & 8K 3D Hologram Watermark -->
+  <div class="floating-signature" data-drm-lock="hecham-ghanoum-core">
+    <span class="sig-dot"></span>
+    <span>إعداد: أ.هشام غنوم</span>
+  </div>
+
+  <div class="hologram-8k-watermark" aria-hidden="true" data-drm-motto="bilmithaq-nablugh-alafaq">
+    <div class="holo-rings-3d">
+      <span class="holo-ring r1"></span>
+      <span class="holo-ring r2"></span>
+    </div>
+    <div class="holo-prism-body">
+      <span class="holo-scanline"></span>
+      <span class="holo-crown-icon">💠</span>
+      <div class="holo-text-stack">
+        <span class="holo-main-motto" data-text="بالميثاق نبلغ الآفاق">بالميثاق نبلغ الآفاق</span>
+        <span class="holo-sub-tag">8K HOLOGRAM • مدرسة المعارف</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       PRO RACING HUD OVERLAY (Forza Horizon / F1 24 Esports Telemetry Style)
+       ======================================================================== -->
+  <div id="hud-layer" class="hud-layer hidden">
+
+    <!-- TOP HOLOGRAM QUESTION & TELEMETRY COMMAND BAR -->
+    <div id="question-cockpit" class="top-question-hud">
+      <div class="top-hud-meta-row">
+        <div class="meta-right">
+          <span id="hud-stage-badge" class="stage-pill">🌙 المرحلة 1: حلبة ياس الليلية</span>
+          <span id="hud-position-badge" class="position-pill">🏁 P12 / 12</span>
+          <span id="hud-question-counter" class="hud-q-counter">اللفة 1 / 23</span>
+          <span id="q-system-badge" class="q-system-badge">🩸 جهاز الدوران</span>
+          <span id="q-code-badge" class="q-code-badge">Q1</span>
+        </div>
+
+        <div class="track-mini-progress">
+          <span id="hud-distance-text" class="hud-distance">0%</span>
+          <div class="track-bar-outer">
+            <div id="track-bar-fill" class="track-bar-fill"></div>
+            <div id="track-car-marker" class="track-car-marker">🏎️</div>
+            <div class="track-finish-flag">🏁</div>
+          </div>
+        </div>
+
+        <div id="timer-pill-box" class="timer-container">
+          <span class="timer-icon">⏱️</span>
+          <span id="q-timer-seconds" class="timer-seconds">25s</span>
+        </div>
+      </div>
+
+      <div class="timer-progress-bar">
+        <div id="q-timer-fill" class="timer-progress-fill"></div>
+      </div>
+
+      <h2 id="q-text" class="question-heading">جاري تحميل السؤال...</h2>
+
+      <!-- Race Engineer Hint Banner (Shown when student presses F / 50-50 Radio) -->
+      <div id="engineer-radio-banner" class="engineer-radio-banner hidden">
+        <span class="radio-wave-icon">🎧</span>
+        <span id="engineer-radio-text">راديو المهندس: ...</span>
+      </div>
+
+      <!-- Compact Scientific Feedback & Pit Stop Recovery Banner -->
+      <div id="q-feedback-panel" class="feedback-panel hidden">
+        <div class="feedback-content-row">
+          <span id="feedback-status-title" class="feedback-status-title"></span>
+          <span id="feedback-speed-delta" class="feedback-speed-delta"></span>
+          <p id="feedback-explanation" class="feedback-explanation"></p>
+          <button id="btn-pitstop-recover" class="btn-pitstop-glow hidden" title="ادخل محطة الصيانة لاستعادة السرعة">
+            🔧 إصلاح سريع في الحلبة (Pit Stop +50)
+          </button>
+          <button id="btn-next-question" class="btn-next-compact">
+            انطلق للفة التالية (Space / Enter) 🚀
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDE WING OPTIONS (2 Right, 2 Left — Center Track & Car 100% Open!) -->
+    <div id="q-options-grid" class="side-wings-options"></div>
+
+    <!-- RIGHT SIDE: TACTICAL POWER-UPS & ERS ENERGY DECK (F1 Esports Tactical Skills) -->
+    <div class="tactical-skills-deck">
+      <div class="deck-header">
+        <span>⚡ طاقة البطارية التكتيكية (ERS)</span>
+        <strong id="ers-pct-label">60%</strong>
+      </div>
+      <div class="ers-bar-outer">
+        <div id="ers-bar-fill" class="ers-bar-fill" style="width: 60%;"></div>
+      </div>
+      <div class="skills-buttons-row">
+        <button id="skill-btn-radio" class="skill-card-btn" title="حذف خيارين خاطئين + نصيحة المهندس (زر F)">
+          <span class="sk-key">F</span>
+          <span class="sk-icon">🎧</span>
+          <span class="sk-name">راديو المهندس 50/50</span>
+          <span id="sk-count-radio" class="sk-uses">2×</span>
+        </button>
+        <button id="skill-btn-slomo" class="skill-card-btn" title="تجميد وإبطاء المؤقت الزمني +12 ثانية (زر G)">
+          <span class="sk-key">G</span>
+          <span class="sk-icon">❄️</span>
+          <span class="sk-name">تبطيء الزمن Slo-Mo</span>
+          <span id="sk-count-slomo" class="sk-uses">2×</span>
+        </button>
+        <button id="skill-btn-shield" class="skill-card-btn" title="درع يحميك من فقدان السرعة والسلسلة لو أخطأت (زر R)">
+          <span class="sk-key">R</span>
+          <span class="sk-icon">🛡️</span>
+          <span class="sk-name">درع التيتانيوم</span>
+          <span id="sk-count-shield" class="sk-uses">2×</span>
+        </button>
+        <button id="skill-btn-drs" class="skill-card-btn drs-skill" title="فتح جناح DRS ومضاعفة نقاط السؤال 2X (زر X)">
+          <span class="sk-key">X</span>
+          <span class="sk-icon">🔥</span>
+          <span class="sk-name">تيربو DRS 2X</span>
+          <span id="sk-count-drs" class="sk-uses">جاهز</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- CENTER POPUP: Forza Horizon Style Skill Chain Toast ("DRIFT +100", "OVERTAKE +150") -->
+    <div id="horizon-skill-feed" class="horizon-skill-feed"></div>
+
+    <!-- BOTTOM RIGHT: Live Mini-Radar Map + Score + XP Rank Bar -->
+    <div class="bottom-right-telemetry">
+      <!-- Live Rival Radar Strip -->
+      <div class="mini-radar-box">
+        <div class="radar-header">
+          <span>📡 رادار الحلبة والمنافسين</span>
+          <span id="hud-driver-rank-badge" class="rank-pill">الرتبة: سائق مبتدئ ⭐</span>
+        </div>
+        <div id="radar-track-line" class="radar-track-line">
+          <span id="radar-player-dot" class="radar-dot player-dot" style="right: 0%;" title="أنت">🏎️</span>
+          <span id="radar-rival-1" class="radar-dot rival-dot" style="right: 25%;">🔵</span>
+          <span id="radar-rival-2" class="radar-dot rival-dot" style="right: 52%;">🟡</span>
+          <span id="radar-rival-3" class="radar-dot rival-dot" style="right: 78%;">🟣</span>
+        </div>
+      </div>
+
+      <div class="telemetry-stats-row">
+        <div class="stat-pill">
+          <span id="hud-driver-name" class="hud-driver-tag">👨‍🎓 بطل العلوم</span>
+        </div>
+        <div class="stat-pill gold-pill">
+          <span class="s-lbl">SCORE</span>
+          <strong id="hud-score" class="s-val">0</strong>
+        </div>
+        <div class="stat-pill cyan-pill">
+          <span class="s-lbl">COMBO</span>
+          <strong id="hud-streak" class="s-val">🔥 0</strong>
+        </div>
+        <div class="stat-pill crowd-pill">
+          <span id="hud-crowd-status" class="crowd-status-text">🎉 الجمهور يهتف!</span>
+        </div>
+      </div>
+
+      <div class="laptop-keys-strip">
+        <span><kbd>◀</kbd><kbd>▶</kbd> دريفت ومسار</span>
+        <span><kbd>1</kbd>-<kbd>4</kbd> إجابة</span>
+        <span><kbd>F</kbd> 50/50</span>
+        <span><kbd>G</kbd> تجميد وقت</span>
+        <span><kbd>R</kbd> درع</span>
+        <span><kbd>X</kbd> DRS</span>
+        <span><kbd>P</kbd> إيقاف</span>
+        <span><kbd>C</kbd> كاميرا</span>
+      </div>
+    </div>
+
+    <!-- BOTTOM LEFT: F1 Digital Telemetry Tachometer + G-Force + RPM LED Bar -->
+    <div class="speedometer-widget">
+      <!-- Top F1 Steering Wheel RPM Shift LEDs -->
+      <div id="rpm-leds-strip" class="rpm-leds-strip">
+        <span class="rpm-led g"></span><span class="rpm-led g"></span><span class="rpm-led g"></span>
+        <span class="rpm-led r"></span><span class="rpm-led r"></span><span class="rpm-led r"></span>
+        <span class="rpm-led b"></span><span class="rpm-led b"></span><span class="rpm-led b"></span>
+      </div>
+      <svg viewBox="0 0 220 220" class="gauge-svg">
+        <defs>
+          <linearGradient id="speedGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00f2fe" />
+            <stop offset="50%" stop-color="#f59e0b" />
+            <stop offset="100%" stop-color="#ef4444" />
+          </linearGradient>
+        </defs>
+        <circle cx="110" cy="110" r="92" class="gauge-bg-ring" />
+        <circle id="gauge-arc" cx="110" cy="110" r="92" class="gauge-active-ring" stroke="url(#speedGrad)" />
+      </svg>
+      <div class="gauge-center">
+        <div class="gear-drs-row">
+          <span id="hud-gear" class="gear-indicator">3</span>
+          <span id="hud-drs-lamp" class="drs-lamp">DRS</span>
+        </div>
+        <div id="hud-speed" class="speed-number">135</div>
+        <div class="speed-unit">KM/H</div>
+        <div id="hud-nitro-tag" class="nitro-ready-tag">ERS HYBRID ACTIVE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       3D INTERACTIVE SHOWROOM GARAGE & START MODAL (High School Pro UX)
+       ======================================================================== -->
+  <div id="start-modal" class="modal-backdrop">
+    <div class="modal-card start-card pro-garage-card">
+      <div class="garage-top-badges">
+        <span class="ribbon-credit">إعداد: أ.هشام غنوم</span>
+        <span class="pro-version-tag">⚡ النسخة الاحترافية المطورة PRO V2</span>
+      </div>
+      <div class="school-sub-header">
+        مدرسة المعارف حلقة ثالثة بنين • العلوم للصف العاشر عام • مديرة المدرسة: أ.نوال غريب
+      </div>
+      <h1 class="main-game-title">
+        <span class="title-3d">بطولة سباق العلوم: HORIZON PRO 3D</span>
+        <span class="title-sub">كراج التعديل الثلاثي الأبعاد • نظام DRS والقدرات التكتيكية • فيزياء الدريفت</span>
+      </h1>
+
+      <div class="garage-layout-grid">
+        <!-- Right Column: Driver & Car Customization -->
+        <div class="driver-form">
+          <div class="input-group">
+            <label for="driver-name-input">👨‍🎓 اسم السائق (الطالب) ورقم المتسابق:</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="driver-name-input" placeholder="اسم الطالب..." maxlength="26" value="بطل المعارف" style="flex:1;" />
+              <input type="text" id="driver-num-input" placeholder="10" maxlength="2" value="10" style="width:64px; text-align:center;" title="رقم السيارة على الهيكل" />
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="car-model-select">🏎️ أسطول سيارات السباق الثلاثية الأبعاد (3 طرازات):</label>
+            <select id="car-model-select" class="select-input">
+              <option value="f1" selected>1. فورمولا 1 الاحترافية (Formula 1 Grand Prix - DRS Halo)</option>
+              <option value="gt3">2. سوبر كار جي تي (Ferrari / McLaren GT3 Carbon)</option>
+              <option value="hyper">3. هايبر كار المستقبل (Cyberpunk LeMans Hypercar V12)</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label>🎨 طلاء السيارة والإضاءة السفلية (Neon Underglow):</label>
+            <div class="color-swatches" id="car-color-swatches">
+              <button type="button" class="color-swatch active" data-color="#ff1e42" style="background:#ff1e42;" title="أحمر فيراري"></button>
+              <button type="button" class="color-swatch" data-color="#00d2ff" style="background:#00d2ff;" title="أزرق نيترو"></button>
+              <button type="button" class="color-swatch" data-color="#fbbf24" style="background:#fbbf24;" title="ذهبي مكلارين"></button>
+              <button type="button" class="color-swatch" data-color="#10b981" style="background:#10b981;" title="أخضر أستون مارتن"></button>
+              <button type="button" class="color-swatch" data-color="#a855f7" style="background:#a855f7;" title="بنفسجي نيون"></button>
+              <button type="button" class="color-swatch" data-color="#f8fafc" style="background:#f8fafc;" title="أبيض لؤلؤي"></button>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="race-mode-select">🏁 طور البطولة والمؤقت الزمني:</label>
+            <select id="race-mode-select" class="select-input">
+              <option value="all-25" selected>🏆 البطولة الرسمية الكاملة (23 سؤالاً - 25 ثانية)</option>
+              <option value="all-15">⚡ طور المحترفين السريع (23 سؤالاً - 15 ثانية + نقاط مضاعفة)</option>
+              <option value="short-25">🚀 سباق التحدي السريع (10 أسئلة عشوائية - 25 ثانية)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Left Column: Live Car Performance Specs & Pro Features -->
+        <div class="car-specs-box">
+          <div class="specs-title">⚙️ مواصفات السيارة والقدرات التكتيكية</div>
+          <div class="spec-bar-row">
+            <span>السرعة القصوى (Top Speed)</span>
+            <div class="s-track"><div id="spec-bar-speed" class="s-fill" style="width:96%;"></div></div>
+          </div>
+          <div class="spec-bar-row">
+            <span>التسارع والنيترو (ERS Boost)</span>
+            <div class="s-track"><div id="spec-bar-accel" class="s-fill" style="width:94%;"></div></div>
+          </div>
+          <div class="spec-bar-row">
+            <span>ثبات المنعطفات والدريفت (Handling)</span>
+            <div class="s-track"><div id="spec-bar-hand" class="s-fill" style="width:92%;"></div></div>
+          </div>
+
+          <div class="pro-features-mini-list">
+            <div>🎧 <strong>زر F (راديو المهندس):</strong> يحذف إجابتين ويعطيك تلميحاً علمياً.</div>
+            <div>❄️ <strong>زر G (تبطيء الزمن):</strong> يجمّد المؤقت ويمنحك +12 ثانية إضافية.</div>
+            <div>🛡️ <strong>زر R (درع التيتانيوم):</strong> يحمي سرعتك وسلسلتك من الإجابة الخاطئة.</div>
+            <div>🔥 <strong>زر X (جناح DRS):</strong> يفتح الجناح الخلفي ويضاعف نقاط السؤال 2X!</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions-row">
+        <button id="btn-start-race" class="btn-start-huge">
+          🏁 انطلق من الكراج إلى الحلبة (Enter)
+        </button>
+        <button id="btn-view-leaderboard-start" class="btn-secondary-outline">
+          🏆 لوحة الصدارة العالمية
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       FINISH LINE, TROPHY & SMART SCIENTIFIC TELEMETRY DEBRIEF MODAL
+       ======================================================================== -->
+  <div id="finish-modal" class="modal-backdrop hidden">
+    <div class="modal-card finish-card pro-finish-card">
+      <div class="ribbon-credit">إعداد: أ.هشام غنوم</div>
+      <div id="finish-trophy-icon" class="trophy-giant">🏆</div>
+      <h2 id="finish-rank-title" class="finish-title">وصلت إلى خط النهاية!</h2>
+      <p id="finish-prize-subtitle" class="finish-subtitle">كأس الفورمولا الماسي</p>
+
+      <div class="finish-stats-grid">
+        <div class="f-stat-card">
+          <span class="f-label">السائق والرتبة</span>
+          <strong id="finish-driver-name" class="f-val">-</strong>
+        </div>
+        <div class="f-stat-card">
+          <span class="f-label">الرصيد النهائي (SCORE)</span>
+          <strong id="finish-score" class="f-val gold-text">0</strong>
+        </div>
+        <div class="f-stat-card">
+          <span class="f-label">الدقة العلمية والمركز</span>
+          <strong id="finish-accuracy" class="f-val green-text">0 / 23</strong>
+        </div>
+        <div class="f-stat-card">
+          <span class="f-label">السرعة القصوى المسجلة</span>
+          <strong id="finish-top-speed" class="f-val cyan-text">0 KM/H</strong>
+        </div>
+      </div>
+
+      <!-- Smart Diagnostic Learning Review (Shows any missed questions with their scientific explanation!) -->
+      <div id="smart-review-container" class="smart-review-container hidden">
+        <h3 class="review-heading">📋 التقرير التشخيصي الذكي (مراجعة الأسئلة التي تحتاج لتقوية):</h3>
+        <div id="smart-review-list" class="smart-review-list"></div>
+      </div>
+
+      <div class="modal-actions-row">
+        <button id="btn-play-again" class="btn-start-huge">🔄 سباق جديد في الكراج</button>
+        <button id="btn-retry-missed" class="btn-primary-glow hidden">🎯 تدريب خاص على الأسئلة الخاطئة فقط</button>
+        <button id="btn-open-leaderboard-finish" class="btn-secondary-outline">🏆 لوحة الصدارة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="leaderboard-modal" class="modal-backdrop hidden">
+    <div class="modal-card leaderboard-card">
+      <div class="leaderboard-header">
+        <h2>🏆 لوحة صدارة أبطال العلوم PRO (Leaderboard)</h2>
+        <p>مدرسة المعارف حلقة ثالثة بنين — إعداد: أ.هشام غنوم</p>
+      </div>
+      <div class="table-wrapper">
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th>المركز</th>
+              <th>اسم الطالب (السائق)</th>
+              <th>السكور</th>
+              <th>الدقة</th>
+              <th>السرعة القصوى</th>
+              <th>الجائزة</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-tbody"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions-row">
+        <button id="btn-close-leaderboard" class="btn-primary-glow">إغلاق والعودة</button>
+        <button id="btn-clear-leaderboard" class="btn-danger-ghost">مسح السجل المحلي</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden DRM Vault -->
+  <template id="ag-stealth-drm-vault" style="display:none !important;">
+    {"owner":"أ.هشام غنوم","school":"مدرسة المعارف حلقة ثالثة بنين","principal":"أ.نوال غريب","motto":"بالميثاق نبلغ الآفاق","signatureHash":"HG-ALMAAREF-2026-PRO-V2-DRM"}
+  </template>
+
+  <!-- SECRET ENCRYPTED TEACHER ANALYTICS MODAL (Ctrl+Shift+H or 5 Clicks on Author Badge) -->
+  <div id="secret-analytics-modal" class="modal-backdrop hidden" style="z-index: 9999;">
+    <div id="secret-pin-gate" class="modal-card secret-auth-card">
+      <div class="ribbon-credit">🔒 بوابة التشفير السرية — أ.هشام غنوم</div>
+      <h2 class="finish-title" style="font-size:1.45rem; margin-bottom:8px;">لوحة الإحصاء والتتبع المشفرة (PRO V2)</h2>
+      <p class="game-intro-desc" style="font-size:0.84rem;">
+        مخصصة حصرياً للأستاذ <strong>هشام غنوم</strong> لعرض إحصائيات الطلاب، أنواع أجهزتهم، مواقعهم الجغرافية، ونتائجهم.
+      </p>
+      <div class="secret-pin-box">
+        <input type="password" id="secret-pin-input" placeholder="أدخل رمز التشفير السري..." maxlength="20" autocomplete="off" />
+        <button id="btn-secret-unlock" class="btn-start-huge" style="padding:8px 22px; font-size:0.95rem;">🔓 فك التشفير والدخول</button>
+      </div>
+      <p id="secret-pin-error" class="secret-error-msg hidden">❌ رمز المرور غير صحيح!</p>
+      <div style="margin-top:12px;">
+        <button id="btn-secret-cancel" class="btn-danger-ghost">إغلاق البوابة</button>
+      </div>
+    </div>
+
+    <div id="secret-dashboard-panel" class="modal-card secret-dashboard-card hidden">
+      <div class="secret-dash-header">
+        <div>
+          <span class="ribbon-credit" style="margin-bottom:4px;">🛡️ غرفة التحكم السرية المشفرة — أ.هشام غنوم</span>
+          <h2 style="font-size:1.3rem; color:#fff;">📊 إحصائيات دخول الطلاب والأجهزة والمواقع الجغرافية</h2>
+        </div>
+        <div class="secret-header-actions">
+          <button id="btn-analytics-refresh" class="btn-primary-glow">🔄 تحديث البيانات</button>
+          <button id="btn-analytics-export-csv" class="btn-secondary-outline" style="padding:6px 14px; font-size:0.84rem;">📥 تصدير Excel (CSV)</button>
+          <button id="btn-analytics-close" class="btn-danger-ghost">✖ إغلاق اللوحة</button>
+        </div>
+      </div>
+
+      <div class="analytics-kpi-grid">
+        <div class="kpi-box">
+          <span class="kpi-label">🌐 إجمالي الزيارات العالمية</span>
+          <strong id="kpi-global-visits" class="kpi-val cyan-text">0</strong>
+          <span class="kpi-sub">من جميع الأجهزة والشبكات</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">👨‍🎓 عدد الطلاب المسجلين</span>
+          <strong id="kpi-total-students" class="kpi-val gold-text">0</strong>
+          <span class="kpi-sub">جلسات طلاب موثقة</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">💻 توزيع أنواع الأجهزة</span>
+          <strong id="kpi-devices-breakdown" class="kpi-val green-text" style="font-size:0.95rem;">-</strong>
+          <span class="kpi-sub">لابتوب / موبايل / تابلت</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">🌍 أبرز المواقع والمدن</span>
+          <strong id="kpi-locations-breakdown" class="kpi-val" style="font-size:0.92rem; color:#e9d5ff;">-</strong>
+          <span class="kpi-sub">حسب النطاق الجغرافي والشبكة</span>
+        </div>
+      </div>
+
+      <div class="cloud-sync-bar">
+        <div class="cloud-status-left">
+          <span class="sig-dot"></span>
+          <span id="cloud-sync-status-text">التخزين المشفر نشط (Local + Cloud Relay)</span>
+        </div>
+        <div class="cloud-config-right">
+          <input type="text" id="cloud-webhook-input" placeholder="رابط Google Apps Script / Webhook (اختياري)..." />
+          <button id="btn-save-webhook" class="btn-primary-glow" style="padding:4px 12px; font-size:0.78rem;">حفظ الربط السحابي</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper" style="max-height: 295px; margin: 10px 0;">
+        <table class="leaderboard-table analytics-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الوقت والتاريخ</th>
+              <th>اسم الطالب</th>
+              <th>الحالة</th>
+              <th>نوع الجهاز والنظام</th>
+              <th>المتصفح والشاشة</th>
+              <th>الموقع الجغرافي / الشبكة (IP)</th>
+              <th>السكور والدقة</th>
+            </tr>
+          </thead>
+          <tbody id="secret-analytics-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="secret-dash-footer">
+        <span style="font-size:0.75rem; color:#94a3b8;">🔑 اختصار الفتح السري: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> أو 5 نقرات على "إعداد: أ.هشام غنوم"</span>
+        <button id="btn-analytics-clear" class="btn-danger-ghost" style="font-size:0.76rem; padding:4px 10px;">🗑️ تصفير السجل المشفر</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+// ============================================================================
+// بنك الأسئلة الـ 23 المطور مع نظام "تلميح مهندس السباق (50/50)" والتصنيف العلمي
+// مدرسة المعارف حلقة ثالثة بنين | العلوم للصف العاشر العام
+// إعداد: أ.هشام غنوم | مديرة المدرسة: أ.نوال غريب | بالميثاق نبلغ الآفاق
+// ============================================================================
+
+window.PRO_QUIZ_QUESTIONS = [
+  {
+    id: 1,
+    code: "Q1 - ص 36",
+    systemTag: "🩸 نظام فصائل الدم (ABO)",
+    learningOutcome: "يشرح توافق نقل الدم اعتماداً على نظامي (ABO) و (Rh)",
+    question: "شخص تمتلك خلايا دمه الحمراء المولدين ضد A و B معاً، ما هي فصيلة دمه؟",
+    options: ["أ. A", "ب. B", "ج. AB", "د. O"],
+    correct: 2,
+    engineerHint: "راديو المهندس: تسمى الفصيلة باسم مولدات الضد الموجودة على سطح خلايا الدم الحمراء؛ وجود الصفتين معاً يجمع الحرفين!",
+    explanation: "فصيلة الدم AB تمتلك كلا مولدي الضد A و B على سطح خلايا الدم الحمراء."
+  },
+  {
+    id: 2,
+    code: "Q1 - ص 36",
+    systemTag: "🩸 مكونات وتصنيف الدم",
+    learningOutcome: "يشرح توافق نقل الدم اعتماداً على نظامي (ABO) و (Rh)",
+    question: "أيٌّ مما يلي يصف تصنيف فصائل الدم الأربعة الرئيسة ومكونات الدم؟",
+    options: [
+      "أ. تُصنف إلى A, B, AB, O بناءً على مولدات الضد، ويتكون الدم من البلازما، خلايا الدم الحمراء، البيضاء، والصفائح الدموية.",
+      "ب. تُصنف بناءً على حجم الأوعية الدموية والشرايين فقط.",
+      "ج. تُصنف بناءً على وجود الأجسام المضادة في خلايا الدم البيضاء فقط.",
+      "د. تُصنف إلى Rh موجب و Rh سالب بدون وجود نظام ABO."
+    ],
+    correct: 0,
+    engineerHint: "راديو المهندس: تذكر أن تصنيف ABO يعتمد على مولدات الضد، وأن الدم يجمع 4 مكونات (بلازما + حمراء + بيضاء + صفائح).",
+    explanation: "تُصنف الفصائل الأربع (A, B, AB, O) حسب مولدات الضد، ويتكون الدم من البلازما، خلايا الدم الحمراء، البيضاء، والصفائح الدموية."
+  },
+  {
+    id: 3,
+    code: "Q1 - ص 36 (تقويم ص 51 س13)",
+    systemTag: "🚑 طوارئ نقل الدم",
+    learningOutcome: "يشرح توافق نقل الدم اعتماداً على نظامي (ABO) و (Rh)",
+    question: "استنتج أي فصيلة دم من الفصائل (A أو B أو AB أو O) تُعتبر الأكثر قيمةً للعاملين الطبيين في موقف طارئ للغاية لنقل الدم، ولماذا؟",
+    options: [
+      "أ. الفصيلة AB؛ لأنها تحتوي على مولدي الضد A و B معاً",
+      "ب. الفصيلة A؛ لأنها الأكثر شيوعاً بين جميع المرضى",
+      "ج. الفصيلة O (وخاصة O سالب)؛ لأن خلاياها لا تحمل مولدات الضد A ولا B ولا Rh فلا تسبب تكتّلاً لدى المستقبِل",
+      "د. الفصيلة B؛ لأنها تخلو من الأجسام المضادة في البلازما"
+    ],
+    correct: 2,
+    engineerHint: "راديو المهندس: في الطوارئ نحتاج للمعطي العام الذي تخلو خلاياه الحمراء تماماً من أي مولدات ضد حتى لا يهاجمه جهاز مناعة المريض!",
+    explanation: "في الحالات الطارئة جداً قبل فحص فصيلة المصاب، تُعد الفصيلة (O سالب) الأكثر قيمة لأن أغشية خلاياها لا تحمل مولدات الضد A ولا B ولا Rh."
+  },
+  {
+    id: 4,
+    code: "Q4 - ص 35",
+    systemTag: "🔬 المكونات الأربعة للدم",
+    learningOutcome: "يحدد المكونات الرئيسة للدم ووظيفة كل منها",
+    question: "ما هي المكونات الأربعة الأساسية التي يتكّون منها الدم؟",
+    options: [
+      "أ. البلازما، خلايا الدم الحمراء، كريات الدم البيضاء، والصفائح الدموية",
+      "ب. الماء، الهيموجلوبين، الجلوكوز، والألياف",
+      "ج. الشرايين، الأوردة، الشعيرات الدموية، والصمامات",
+      "د. الفايبرين، البروتينات، الهرمونات، والأنزيمات"
+    ],
+    correct: 0,
+    engineerHint: "راديو المهندس: السائل الأصفر (البلازما) تسبح فيه 3 عناصر خلوية (حمراء + بيضاء + صفائح)!",
+    explanation: "يتكون الدم من 4 مكونات رئيسة: البلازما، خلايا الدم الحمراء، خلايا الدم البيضاء، والصفائح الدموية."
+  },
+  {
+    id: 5,
+    code: "Q4 - ص 35 (تقويم ص 51 س9،2)",
+    systemTag: "🛡️ خط الدفاع المناعي",
+    learningOutcome: "يحدد المكونات الرئيسة للدم ووظيفة كل منها",
+    question: "عندما يُجرح وعاء دموي صغير في يدك، أي مما يلي يلعب دوراً دفاعياً فاعلاً ضد الأمراض المحتملة؟",
+    options: [
+      "أ. البلازما",
+      "ب. الصفائح الدموية",
+      "ج. خلايا الدم الحمراء",
+      "د. كريات الدم البيضاء"
+    ],
+    correct: 3,
+    engineerHint: "راديو المهندس: الصفائح تغلق الجرح، لكن من الذي يحارب البكتيريا ومسببات الأمراض كالجيش الدفاعي؟",
+    explanation: "تكافح كريات الدم البيضاء الأمراض في الجسم؛ إذ تتعرف على البكتيريا والغزاة وتقضي عليها، بينما الصفائح مسؤولة عن تخثر الدم."
+  },
+  {
+    id: 6,
+    code: "Q5 - ص 36",
+    systemTag: "🩸 المستقبل العام للدم",
+    learningOutcome: "يصنف الدم وفق نظامي فصائل الدم (ABO) و (Rh)",
+    question: "ما هي فصيلة الدم التي تُعد «مستقبِلاً عاماً» حيث يمكنها استقبال الدم من جميع الفصائل (A, B, AB, O)؟",
+    options: ["أ. فصيلة O", "ب. فصيلة A", "ج. فصيلة B", "د. فصيلة AB"],
+    correct: 3,
+    engineerHint: "راديو المهندس: الفصيلة التي لا تملك أي أجسام مضادة في البلازما تستقبل من الجميع دون رفض!",
+    explanation: "فصيلة AB هي المستقبل العام لعدم وجود أجسام مضادة A أو B في البلازما لديها."
+  },
+  {
+    id: 7,
+    code: "Q5 - ص 36",
+    systemTag: "🩸 المعطي العام للدم",
+    learningOutcome: "يصنف الدم وفق نظامي فصائل الدم (ABO) و (Rh)",
+    question: "فصيلة الدم التي توصف بأنها «معطي عام» وتستطيع التبرع بالدم لجميع الفصائل (A أو B أو AB أو O) هي:",
+    options: ["أ. فصيلة A", "ب. فصيلة O", "ج. فصيلة AB", "د. فصيلة B"],
+    correct: 1,
+    engineerHint: "راديو المهندس: الفصيلة التي تخلو كراتها الحمراء من مولدات الضد A و B تعطي الجميع بسلام!",
+    explanation: "فصيلة O هي المعطي العام لخلو خلاياها الحمراء من مولدات الضد A و B."
+  },
+  {
+    id: 8,
+    code: "Q6 - ص 34",
+    systemTag: "❤️ الدورة الرئوية والقلب",
+    learningOutcome: "يتتبع مسار الدم عبر القلب والرئتين وأجزاء الجسم المختلفة",
+    question: "أي جزء من القلب يتولى ضخ الدم غير المؤكسج إلى الرئتين؟",
+    options: [
+      "أ. الأذين الأيسر",
+      "ب. الجانب الأيمن من القلب",
+      "ج. البطين الأيسر",
+      "د. الشريان الأورطي"
+    ],
+    correct: 1,
+    engineerHint: "راديو المهندس: الجانب الأيسر يضخ الدم المؤكسج للجسم، أما الجانب الآخر فهو الذي يرسل الدم غير المؤكسج للرئتين لأكسجته!",
+    explanation: "يتولى الجانب الأيمن من القلب (البطين الأيمن) ضخ الدم غير المؤكسج عبر الشريان الرئوي إلى الرئتين."
+  },
+  {
+    id: 9,
+    code: "Q6 - ص 34",
+    systemTag: "❤️ الشريان الأكبر في الجسم",
+    learningOutcome: "يتتبع مسار الدم عبر القلب والرئتين وأجزاء الجسم المختلفة",
+    question: "ما اسم أكبر شريان في الجسم يضخ البطين الأيسر الدم المؤكسج عبره ليتفرع إلى جميع أنحاء الجسم؟",
+    options: [
+      "أ. الشريان الرئوي",
+      "ب. الوريد الأجوف العلوي",
+      "ج. الوريد الرئوي",
+      "د. الشريان الأورطي"
+    ],
+    correct: 3,
+    engineerHint: "راديو المهندس: يُعرف أيضاً باسم (الأبهر) ويخرج مباشرة من البطين الأيسر القوي لتغذية الجسم كله!",
+    explanation: "الشريان الأورطي (الأبهر) هو أكبر شريان في الجسم ويخرج من البطين الأيسر حاملاً الدم المؤكسج."
+  },
+  {
+    id: 10,
+    code: "Q7 - ص 32",
+    systemTag: "🫀 مقارنة الأوعية الدموية",
+    learningOutcome: "يميز بين الشرايين والأوردة والشعيرات الدموية من حيث التركيب والوظيفة",
+    question: "كيف تتميز جدران الأوردة مقارنةً بجدران الشرايين؟",
+    options: [
+      "أ. جدران الأوردة أكثر رقة من جدران الشرايين",
+      "ب. جدران الأوردة أسمك بكثير وتحتوي على عضلات ضخمة",
+      "ج. جدران الأوردة والشرايين متساوية تماماً في السمك",
+      "د. جدران الأوردة لا تحتوي على نسيج ضام بينما الشرايين تحتوي عليه"
+    ],
+    correct: 0,
+    engineerHint: "راديو المهندس: الشرايين تتحمل ضغط ضخ القلب العالي لذا جدرانها سميكة، أما الأوردة فضغط الدم فيها أقل!",
+    explanation: "تتميز الأوردة بأن الطبقة العضلية الوسطى في جدرانها أكثر رقة وأقل سمكاً من جدران الشرايين."
+  },
+  {
+    id: 11,
+    code: "Q7 - ص 32",
+    systemTag: "🫀 صمامات الأوردة",
+    learningOutcome: "يميز بين الشرايين والأوردة والشعيرات الدموية من حيث التركيب والوظيفة",
+    question: "ما هي الوظيفة الأساسية للقطع النسيجية التي تُسمى «الصمامات» والموجودة داخل الأوردة؟",
+    options: [
+      "أ. زيادة سرعة تدفق الدم باتجاه الشرايين",
+      "ب. تصفية الدم من الفضلات والسموم",
+      "ج. منع الدم من الارتداد إلى الخلف",
+      "د. إفراز بروتين الفايبرين لتشكيل التخثرات"
+    ],
+    correct: 2,
+    engineerHint: "راديو المهندس: الصمام يعمل كبوابة باتجاه واحد تمنع رجوع الدم عكس الجاذبية!",
+    explanation: "تعمل الصمامات داخل الأوردة كبوابات أحادية الاتجاه تمنع ارتداد الدم إلى الخلف."
+  },
+  {
+    id: 12,
+    code: "Q7 - ص 32",
+    systemTag: "❤️ موقع وتشريح القلب",
+    learningOutcome: "يميز بين الشرايين والأوردة والشعيرات الدموية من حيث التركيب والوظيفة",
+    question: "أين يقع القلب في جسم الإنسان، وما هو وصفه العضلي العام؟",
+    options: [
+      "أ. في منتصف الصدر بحجم قبضة اليد وهو عضو عضلي",
+      "ب. في الجهة اليمنى من الصدر ويتكون من أنسجة دهنية بحتة",
+      "ج. في أسفل البطن وهو عضو غير عضلي",
+      "د. خلف الرئتين مباشرة ويتكون من غضاريف صلبة"
+    ],
+    correct: 0,
+    engineerHint: "راديو المهندس: حجمه يقارب قبضة يدك ويقع في منتصف التجويف الصدري ويميل قليلاً لليسار!",
+    explanation: "يقع القلب في منتصف الصدر تقريباً وهو عضو عضلي أجوف بحجم قبضة اليد."
+  },
+  {
+    id: 13,
+    code: "Q7 - ص 32",
+    systemTag: "❤️ حجرات القلب الأربع",
+    learningOutcome: "يميز بين الشرايين والأوردة والشعيرات الدموية من حيث التركيب والوظيفة",
+    question: "كيف تتوزع حجرات القلب الأربعة من حيث الموقع؟",
+    options: [
+      "أ. الحجرتان العلويتان هما البطينان، والسفليتان هما الأذينان",
+      "ب. الحجرتان العلويتان هما الأذينان (الأيمن والأيسر)، وتحتهما البطينان (الأيمن والأيسر)",
+      "ج. الأذينان يقعان في الأسفل والبطينان في الجانبين",
+      "د. توجد حجرة واحدة رئيسية تقسم لأربعة أقسام متساوية بلا صمامات"
+    ],
+    correct: 1,
+    engineerHint: "راديو المهندس: الأذينان يستقبلان الدم من الأعلى، والبطينان يضخانه من الأسفل!",
+    explanation: "يتكون القلب من أربع حجرات: الأذينان (الأيمن والأيسر) في الأعلى، والبطينان (الأيمن والأيسر) في الأسفل."
+  },
+  {
+    id: 14,
+    code: "Q8 - ص 46",
+    systemTag: "🩺 اضطرابات الجهاز البولي",
+    learningOutcome: "يتحقق من الاضطرابات الثلاثة في الجهاز البولي، لتشمل الالتهابات والتهاب الكلية وحصى الكلى",
+    question: "ما الذي تتكون منه الحصوات الكلوية عادةً؟",
+    options: [
+      "أ. كتل بروتينية متراكمة في الكبات",
+      "ب. ترسبات صلبة متبلورة مثل مركبات الكالسيوم",
+      "ج. أكياس مملوءة بالسوائل داخل أنسجة الكلية",
+      "د. تخثرات من خلايا الدم البيضاء في المثانة البولية"
+    ],
+    correct: 1,
+    engineerHint: "راديو المهندس: الحصوات عبارة عن أملاح ومعادن تبلورت وتصلبت، وأشهرها أملاح الكالسيوم!",
+    explanation: "تتكون حصى الكلى من ترسبات صلبة متبلورة من المعادن والأملاح مثل مركبات الكالسيوم."
+  },
+  {
+    id: 15,
+    code: "Q10 - ص 44، 45",
+    systemTag: "💧 كفاءة الترشيح الكلوي",
+    learningOutcome: "يشرح كيف تقوم الكلى بتنظيف الدم من خلال الترشيح وإعادة الامتصاص وإفراز البول",
+    question: "كم تبلغ كمية السائل أو الدم التي تفرزها أو تنقيها الكليتان يومياً مقارنة بإنتاج البول لدى البالغين؟",
+    options: [
+      "أ. تنقي حوالي 180 L من الدم وتنتج حوالي 1.5 L فقط من البول",
+      "ب. تنقي حوالي 50 L وتنتج حوالي 10 L من البول",
+      "ج. تنقي 10 L من الدم وتنتج 180 L من البول",
+      "د. تنقي 1.5 L من الدم وتنتج 1.5 L من البول"
+    ],
+    correct: 0,
+    engineerHint: "راديو المهندس: الكلى ترشح كمية ضخمة جداً (180 لتراً) وتعيد امتصاص معظمها فلا يخرج سوى لتر ونصف!",
+    explanation: "ترشح الكليتان حوالي 180 لتراً يومياً، وبفضل إعادة الامتصاص لا يُطرح سوى 1.5 لتر من البول."
+  },
+  {
+    id: 16,
+    code: "Q11 - ص 43",
+    systemTag: "⚖️ الاتزان الداخلي (Homeostasis)",
+    learningOutcome: "يحلل كيفية محافظة الكلى على التوازن لتشمل الأس الهيدروجيني وتوازن الماء",
+    question: "كيف تحافظ الكليتان على الاتزان الداخلي للجسم؟",
+    options: [
+      "أ. عبر تنظيم ضربات القلب والضغط الشرياني فقط",
+      "ب. عبر إزالة الفضلات والفائض من الماء والحفاظ على الرقم الهيدروجيني (pH) للدم",
+      "ج. عبر زيادة نسبة امتصاص الأكسجين في الرئتين",
+      "د. عبر إفراز العصارات الهضمية في الأمعاء"
+    ],
+    correct: 1,
+    engineerHint: "راديو المهندس: وظيفة الكلية ترتبط بتوازن الماء والأملاح والتخلص من الفضلات وضبط حموضة الدم (pH)!",
+    explanation: "تحافظ الكليتان على الاتزان الداخلي بإزالة الفضلات والماء الزائد وتنظيم درجة حموضة الدم (pH)."
+  },
+  {
+    id: 17,
+    code: "Q11 - ص 43",
+    systemTag: "器官 العضو الإخراجي الرئيسي",
+    learningOutcome: "يحلل كيفية محافظة الكلى على التوازن لتشمل الأس الهيدروجيني وتوازن الماء",
+    question: "ما هو العضو الإخراجي الأكبر والرئيسي في جسم الإنسان؟",
+    options: ["أ. الرئتان", "ب. الجلد", "ج. الكليتان", "د. المثانة البولية"],
+    correct: 2,
+    engineerHint: "راديو المهندس: العضوان اللذان يشبهان حبة الفاصولياء وينقيان الدم على مدار الساعة!",
+    explanation: "الكليتان هما العضو الإخراجي الرئيسي في جسم الإنسان."
+  },
+  {
+    id: 18,
+    code: "Q11 - ص 43 (وتقويم ص 52 س29)",
+    systemTag: "🔄 آلية إعادة الامتصاص",
+    learningOutcome: "يحلل كيفية محافظة الكلى على التوازن لتشمل الأس الهيدروجيني وتوازن الماء",
+    question: "ما الوظائف الأساسية التي تؤديها الكليتان للحفاظ على الاتزان الداخلي للجسم كما ورد في صفحة 43، وأي عملية في الكلية تحافظ على بقاء الماء اللازم في الجسم؟",
+    options: [
+      "أ. إزالة الفضلات والسموم وفائض الماء والأملاح وتنظيم الرقم الهيدروجيني (pH) للدم؛ وتحافظ الكلية على الماء عن طريق عملية «إعادة الامتصاص»",
+      "ب. إنتاج الأكسجين وتخزين الكالسيوم؛ وتحافظ على الماء عن طريق عملية «الزفير»",
+      "ج. إفراز العرق عبر المسام؛ وتحافظ على الماء عن طريق «التصفية» فقط",
+      "د. ضخ الدم إلى الرئتين؛ وتحافظ على الماء عن طريق «حركات التنفس»"
+    ],
+    correct: 0,
+    engineerHint: "راديو المهندس: بعد الترشيح الأولي في النفرون، تستعيد الأنبيبيبات الكلوية الماء المفيد عبر عملية «إعادة الامتصاص»!",
+    explanation: "تعمل الكليتان على تخليص الدم من الفضلات (اليوريا) وضبط pH الدم؛ وتستعيد الماء المفيد عبر «إعادة الامتصاص» في الأنيبيبات الكلوية."
+  },
+  {
+    id: 19,
+    code: "Q12 - ص 45",
+    systemTag: "💦 دور الجلد في الإخراج",
+    learningOutcome: "يحلل كيفية محافظة الكلى على التوازن لتشمل الأس الهيدروجيني وتوازن الماء",
+    question: "كيف يساهم الجلد في وظائف الجهاز الإخراجي؟",
+    options: [
+      "أ. عبر تنقية الدم وتحليل الفضلات تحت ضغط عالٍ",
+      "ب. عبر إعادة امتصاص الجلوكوز في الأوعية الدموية",
+      "ج. عبر تحويل الأمونيا إلى يوريا",
+      "د. عبر إخراج الماء والأملاح أساساً في العرق"
+    ],
+    correct: 3,
+    engineerHint: "راديو المهندس: الغدد العرقية في الجلد تفرز الماء والأملاح الزائدة لتبريد الجسم وإخراج الفضلات!",
+    explanation: "يساهم الجلد في الإخراج عن طريق إفراز الماء والأملاح المعدنية الزائدة في صورة عرق."
+  },
+  {
+    id: 20,
+    code: "Q14 - ص 15",
+    systemTag: "💪 الأنسجة العضلية الثلاثة",
+    learningOutcome: "يقارن ويقابل بين الأنسجة العضلية الثلاثة",
+    question: "أيٌّ من أنواع العضلات التالية يظهر بمظهر مغزلي الشكل وغير مخطط، ويحتوي على نواة واحدة لكل خلية؟",
+    options: [
+      "أ. العضلة الملساء",
+      "ب. العضلة الهيكلية",
+      "ج. العضلة القلبية",
+      "د. العضلة الإرادية"
+    ],
+    correct: 0,
+    engineerHint: "راديو المهندس: ليست مخططة لأنها ملساء! وتوجد في جدران الأعضاء الداخلية كالمعدة والأوعية.",
+    explanation: "العضلة الملساء غير مخططة ومغزلية الشكل، وتحتوي كل خلية فيها على نواة واحدة."
+  },
+  {
+    id: 21,
+    code: "Q16 - ص 15",
+    systemTag: "❤️ خصائص العضلة القلبية",
+    learningOutcome: "يصف التركيب والأعضاء الرئيسة في الجهاز العضلي",
+    question: "ما هي الخصائص الرئيسية للعضلة القلبية؟",
+    options: [
+      "أ. هي عضلة إرادية تتواجد في الهيكل العظمي وتفتقر إلى النواة",
+      "ب. هي عضلة لا إرادية توجد في القلب فقط، وتترتب خلاياها على شكل شبكة لتسمح بالانقباض بشكل فعال ومنتظم",
+      "ج. هي عضلة مغزلية الشكل لا تحتوي على أي تخطيطات مجهرية وتعمل بشكل فردي",
+      "د. هي عضلة تفقد خلاياها النواة تماماً بعد الوالدة"
+    ],
+    correct: 1,
+    engineerHint: "راديو المهندس: القلب ينبض لا إرادياً طوال الحياة، وخلاياه متشابكة كشبكة واحدة لينقبض بانتظام!",
+    explanation: "العضلة القلبية عضلة لا إرادية مخططة توجد في القلب فقط وتترتب خلاياها على شكل شبكة مترابطة."
+  },
+  {
+    id: 22,
+    code: "Q21 - ص 4، 5، 7 (سؤال مقالي)",
+    systemTag: "🧬 أنسجة الجهاز الغشائي (الجلد)",
+    learningOutcome: "يشرح الوظائف الرئيسة للجهاز الغشائي ويحدد أنواع الأنسجة الأربعة فيه",
+    question: "مِمَّ يتكون الجهاز الغشائي (الجلد) أساساً؟ اذكر أنواع الأنسجة الأربعة التي يتكون منها الجلد ووضّح وظيفة كل منها بإيجاز.",
+    options: [
+      "أ. يُعد الجلد عضواً أساسياً يغطي الجسم ويحميه، ويتكون من: 1. النسيج الطلائي (يغطي الأسطح) | 2. النسيج الضام (الدعم والحماية) | 3. النسيج العضلي (تحريك الجسم) | 4. النسيج العصبي (الاتصالات والإحساس).",
+      "ب. إجابة غير مكتملة تقتصر على ذكر المصطلح دون تفسير الآلية العلمية أو الوظيفة الحيوية",
+      "ج. خلط بين التراكيب التشريحية والوظائف الفسيولوجية للأجهزة الحيوية",
+      "د. إغفال العلاقة بين التركيب النسيجي واالتزان الداخلي للجسم"
+    ],
+    correct: 0,
+    engineerHint: "راديو المهندس: الإجابة العلمية الكاملة تجمع الأنسجة الأربعة (طلائي + ضام + عضلي + عصبي) مع وظيفة كل نسيج!",
+    explanation: "يُعد الجلد عضواً أساسياً يغطي الجسم ويحميه، ويتكون من الأنسجة الأربعة: الطلائي، الضام، العضلي، والعصبي."
+  },
+  {
+    id: 23,
+    code: "Q24 - ص 40، 42 (سؤال مقالي)",
+    systemTag: "🫁 ميكانيكا الزفير والحجاب الحاجز",
+    learningOutcome: "يصف آلية الشهيق والزفير والاضطرابات التنفسية الشائعة",
+    question: "اشرح ما يحدث للحجاب الحاجز وتجويف الصدر أثناء عملية الزفير، وكيف يؤدي ذلك إلى خروج الهواء من الرئتين؟",
+    options: [
+      "أ. 1. ينبسط الحجاب الحاجز أثناء الزفير ويعود لوضع الاسترخاء متجهاً للأعلى | 2. يقلل هذا الانبساط من حجم تجويف الصدر | 3. يتدفق الهواء من الضغط الأعلى في الرئتين إلى الخارج.",
+      "ب. إجابة غير مكتملة تقتصر على ذكر المصطلح دون تفسير الآلية العلمية أو الوظيفة الحيوية",
+      "ج. خلط بين التراكيب التشريحية والوظائف الفسيولوجية للأجهزة الحيوية",
+      "د. إغفال العلاقة بين التركيب النسيجي واالتزان الداخلي للجسم"
+    ],
+    correct: 0,
+    engineerHint: "راديو المهندس: في الزفير يسترخي الحجاب الحاجز ويرتفع للأعلى فيضيق الصدر ويزداد الضغط فيخرج الهواء!",
+    explanation: "ينبسط الحجاب الحاجز أثناء الزفير متجهاً إلى الأعلى، مما يقلل حجم تجويف الصدر، فيزداد الضغط داخل الرئتين ويتدفق الهواء إلى الخارج."
+  }
+];
+
+</script>
+  <script>
+// ============================================================================
+// بطولة سباق العلوم: HORIZON PRO 3D (VERSION 2.0 - HIGH SCHOOL ESPORTS EDITION)
+// مدرسة المعارف حلقة ثالثة بنين | العلوم للصف العاشر عام
+// إعداد: أ.هشام غنوم | مديرة المدرسة: أ.نوال غريب | بالميثاق نبلغ الآفاق
+// ============================================================================
+
+(() => {
+  'use strict';
+
+  // --- Advanced Multi-Channel Web Audio Synthesizer (V10 Engine, Turbo Blow-off, Tire Drift, Stadium Cheer) ---
+  class ProRaceAudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.engineOsc1 = null;
+      this.engineOsc2 = null;
+      this.engineGain = null;
+      this.isRunning = false;
+    }
+
+    init() {
+      if (this.ctx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+
+      // Dual-oscillator V10 F1 harmonic growl
+      this.engineOsc1 = this.ctx.createOscillator();
+      this.engineOsc2 = this.ctx.createOscillator();
+      this.engineGain = this.ctx.createGain();
+
+      this.engineOsc1.type = 'sawtooth';
+      this.engineOsc2.type = 'triangle';
+      this.engineOsc1.frequency.value = 62;
+      this.engineOsc2.frequency.value = 124;
+      this.engineGain.gain.value = 0.022;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 310;
+
+      this.engineOsc1.connect(filter);
+      this.engineOsc2.connect(filter);
+      filter.connect(this.engineGain);
+      this.engineGain.connect(this.ctx.destination);
+
+      this.engineOsc1.start();
+      this.engineOsc2.start();
+      this.isRunning = true;
+    }
+
+    updateEnginePitch(speedKmh) {
+      if (!this.ctx || !this.isRunning || this.muted) return;
+      // Simulate realistic gear shift RPM sawtooth oscillation
+      const gearMod = (speedKmh % 55) / 55;
+      const baseFreq = 52 + (speedKmh / 380) * 145 + gearMod * 32;
+      this.engineOsc1.frequency.setTargetAtTime(baseFreq, this.ctx.currentTime, 0.07);
+      this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.5, this.ctx.currentTime, 0.07);
+      this.engineGain.gain.setTargetAtTime(this.muted ? 0 : 0.024, this.ctx.currentTime, 0.1);
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      if (this.engineGain && this.ctx) {
+        this.engineGain.gain.setTargetAtTime(this.muted ? 0 : 0.022, this.ctx.currentTime, 0.05);
+      }
+      return this.muted;
+    }
+
+    playDriftScreech() {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(920, now);
+      osc.frequency.linearRampToValueAtTime(1180, now + 0.12);
+      osc.frequency.linearRampToValueAtTime(860, now + 0.24);
+      gain.gain.setValueAtTime(0.035, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    }
+
+    playSkillActivateTone(freqStart = 440, freqEnd = 880) {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freqStart, now);
+      osc.frequency.exponentialRampToValueAtTime(freqEnd, now + 0.25);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
+
+    playNitroAndCheer(customSpeech) {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+
+      // 1. Stadium Horn Fanfare
+      [349.23, 440.0, 523.25, 659.25].forEach((freq, idx) => {
+        const horn = this.ctx.createOscillator();
+        const hornGain = this.ctx.createGain();
+        horn.type = 'sawtooth';
+        horn.frequency.setValueAtTime(freq, now + idx * 0.065);
+        hornGain.gain.setValueAtTime(0.075, now + idx * 0.065);
+        hornGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.5);
+        horn.connect(hornGain);
+        hornGain.connect(this.ctx.destination);
+        horn.start(now + idx * 0.065);
+        horn.stop(now + idx * 0.065 + 0.52);
+      });
+
+      // 2. Multi-Layer Stadium Crowd Roar + Clapping
+      const duration = 2.5;
+      const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+      const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+
+      const roarSource = this.ctx.createBufferSource();
+      roarSource.buffer = noiseBuffer;
+      const formant = this.ctx.createBiquadFilter();
+      formant.type = 'bandpass';
+      formant.frequency.setValueAtTime(520, now);
+      formant.frequency.linearRampToValueAtTime(940, now + 0.45);
+      formant.frequency.linearRampToValueAtTime(660, now + duration);
+      formant.Q.setValueAtTime(2.3, now);
+
+      const roarGain = this.ctx.createGain();
+      roarGain.gain.setValueAtTime(0.01, now);
+      roarGain.gain.linearRampToValueAtTime(0.24, now + 0.22);
+      roarGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      roarSource.connect(formant);
+      formant.connect(roarGain);
+      roarGain.connect(this.ctx.destination);
+      roarSource.start(now);
+
+      for (let c = 0; c < 24; c++) {
+        const clapTime = now + 0.05 + c * 0.075 + Math.random() * 0.025;
+        const clapSrc = this.ctx.createBufferSource();
+        clapSrc.buffer = noiseBuffer;
+        const clapFilter = this.ctx.createBiquadFilter();
+        clapFilter.type = 'bandpass';
+        clapFilter.frequency.setValueAtTime(1450 + Math.random() * 750, clapTime);
+        const clapGain = this.ctx.createGain();
+        clapGain.gain.setValueAtTime(0.085, clapTime);
+        clapGain.gain.exponentialRampToValueAtTime(0.001, clapTime + 0.055);
+        clapSrc.connect(clapFilter);
+        clapFilter.connect(clapGain);
+        clapGain.connect(this.ctx.destination);
+        clapSrc.start(clapTime, Math.random() * 0.5, 0.06);
+      }
+
+      this.speakArabicCommentator(customSpeech);
+    }
+
+    speakArabicCommentator(customText) {
+      if (this.muted || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const cheers = [
+          'إجابة رائعة! تيربو دي آر إس والجمهور يشتعل!',
+          'تجاوز أسطوري يا بطل المعارف! انطلق للصدارة!',
+          'إجابة علمية دقيقة! سرعة خارقة على المضمار!',
+          'أحسنت! أداء احترافي والمدرجات تهتف باسمك!'
+        ];
+        const text = customText || cheers[Math.floor(Math.random() * cheers.length)];
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ar-AE';
+        utter.rate = 1.18;
+        utter.pitch = 1.12;
+        utter.volume = 0.92;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    playBrakeBuzz() {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(175, now);
+      osc.frequency.linearRampToValueAtTime(75, now + 0.38);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.42);
+    }
+  }
+
+  const audio = new ProRaceAudioEngine();
+
+  // --- Pro Game State ---
+  const STATE = {
+    driverName: 'بطل المعارف',
+    driverNumber: '10',
+    carColor: '#ff1e42',
+    carModel: 'f1',        // 'f1' | 'gt3' | 'hyper'
+    questions: [],
+    missedQuestions: [],   // Tracks questions missed for Smart Diagnostic Review & Retry!
+    currentQIndex: 0,
+    score: 0,
+    streak: 0,
+    correctCount: 0,
+    speed: 0,
+    targetSpeed: 135,
+    topSpeed: 135,
+    distanceProgress: 0,
+    laneX: 0,
+    currentCarX: 0,
+    keyboardFocusIndex: 0,
+    questionAnswered: false,
+    raceActive: false,
+    isPaused: false,
+    inGarageShowroom: true,
+    timePerQuestion: 25,
+    timeLeft: 25,
+    timerInterval: null,
+    celebrationTimer: 0,
+    nitroTimer: 0,
+    cameraMode: 0,
+    weatherRain: false,
+
+    // Tactical ERS Skills & Power-ups
+    ersEnergy: 60,         // 0 to 100%
+    usesRadio5050: 2,
+    usesSloMo: 2,
+    usesShield: 2,
+    shieldActive: false,
+    drsActive: false,
+    slomoActive: false
+  };
+
+  // --- Three.js Scene Globals ---
+  let scene, camera, renderer;
+  let ambientLight, dirLight, stadiumCyanLight;
+  let carGroup, carBodyMaterial, wheels = [], nitroFlames = [], drsFlapMesh = null, shieldSphereMesh = null;
+  let sparkParticles = null, sparkVelocities = [];
+  let rainParticles = null;
+  let trackSegments = [];
+  let crowdParts = null, crowdData = [];
+  let cheerPopups = [], fireworks = [];
+  let finishArchGroup;
+  let rivalCars = [], boostRings = [], neonArches = [];
+  let skyHologramGroup = null, skyHoloRing1 = null, skyHoloRing2 = null;
+  let trackCurvePhase = 0, currentCurveAmount = 0, targetCurveAmount = 0;
+  let currentStageIndex = -1, racePosition = 12;
+  let turfMaterials = [];
+
+  const SEGMENT_LENGTH = 40;
+  const NUM_SEGMENTS = 14;
+  const CROWD_COUNT_PER_SIDE = 360;
+
+  const STAGES = [
+    {
+      name: '🌙 المرحلة 1: حلبة ياس الليلية',
+      skyColor: 0x050914,
+      fogColor: 0x050914,
+      turfColor: 0x064e3b,
+      ambientColor: 0xdbeafe,
+      dirColor: 0xfffbeb,
+      neonColor: 0x00f2fe,
+      showNeonTunnel: false
+    },
+    {
+      name: '🌅 المرحلة 2: حلبة الغروب الذهبي',
+      skyColor: 0x2e1025,
+      fogColor: 0x3b152a,
+      turfColor: 0x78350f,
+      ambientColor: 0xfed7aa,
+      dirColor: 0xf97316,
+      neonColor: 0xfbbf24,
+      showNeonTunnel: false
+    },
+    {
+      name: '⚡ المرحلة 3: نفق النيون المستقبلي',
+      skyColor: 0x090418,
+      fogColor: 0x0f0524,
+      turfColor: 0x1e1b4b,
+      ambientColor: 0xe9d5ff,
+      dirColor: 0xc084fc,
+      neonColor: 0xd946ef,
+      showNeonTunnel: true
+    },
+    {
+      name: '⛈️ المرحلة 4: عاصفة النهائي الكبرى',
+      skyColor: 0x04131c,
+      fogColor: 0x061c29,
+      turfColor: 0x0f172a,
+      ambientColor: 0xbae6fd,
+      dirColor: 0x38bdf8,
+      neonColor: 0x10b981,
+      showNeonTunnel: true
+    }
+  ];
+
+  // --- Procedural High-Res Textures ---
+  function createCheckerTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    const cols = 16, rows = 4;
+    const w = canvas.width / cols, h = canvas.height / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#0f172a';
+        ctx.fillRect(c * w, r * h, w, h);
+      }
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createBannerTexture(text, subText, bgColor = '#0f172a', accentColor = '#fbbf24') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 1024, 0);
+    grad.addColorStop(0, '#050914');
+    grad.addColorStop(0.5, bgColor);
+    grad.addColorStop(1, '#050914');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1024, 256);
+
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, 1008, 240);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 56px Cairo, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 512, 102);
+
+    ctx.fillStyle = accentColor;
+    ctx.font = '800 38px Cairo, sans-serif';
+    ctx.fillText(subText, 512, 184);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function createAsphaltTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#1a202c';
+    ctx.fillRect(0, 0, 512, 512);
+
+    for (let i = 0; i < 4500; i++) {
+      const v = 22 + Math.floor(Math.random() * 24);
+      ctx.fillStyle = `rgb(${v},${v + 3},${v + 8})`;
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+
+    // Glowing side racing lines
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(18, 0, 10, 512);
+    ctx.fillRect(484, 0, 10, 512);
+
+    // Dashed lane dividers
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.fillRect(170, 40, 8, 180);
+    ctx.fillRect(170, 300, 8, 180);
+    ctx.fillRect(334, 40, 8, 180);
+    ctx.fillRect(334, 300, 8, 180);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 2);
+    return tex;
+  }
+
+  function create8KHologramTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2048;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 2048, 0);
+    bgGrad.addColorStop(0, 'rgba(0, 242, 254, 0.02)');
+    bgGrad.addColorStop(0.2, 'rgba(0, 242, 254, 0.16)');
+    bgGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.22)');
+    bgGrad.addColorStop(0.8, 'rgba(0, 242, 254, 0.16)');
+    bgGrad.addColorStop(1, 'rgba(0, 242, 254, 0.02)');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(40, 30, 1968, 452);
+
+    ctx.fillStyle = 'rgba(0, 242, 254, 0.09)';
+    for (let y = 35; y < 475; y += 8) ctx.fillRect(60, y, 1928, 2);
+
+    ctx.strokeStyle = 'rgba(0, 242, 254, 0.75)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(50, 36, 1948, 440);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 130px Cairo, sans-serif';
+    const textGrad = ctx.createLinearGradient(400, 120, 1648, 320);
+    textGrad.addColorStop(0, '#00f2fe');
+    textGrad.addColorStop(0.35, '#ffffff');
+    textGrad.addColorStop(0.65, '#fbbf24');
+    textGrad.addColorStop(1, '#00f2fe');
+    ctx.fillStyle = textGrad;
+    ctx.shadowColor = '#00f2fe';
+    ctx.shadowBlur = 28;
+    ctx.fillText('💠 بالميثاق نبلغ الآفاق 💠', 1024, 215);
+
+    ctx.font = '800 54px Cairo, sans-serif';
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.94)';
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 16;
+    ctx.fillText('مدرسة المعارف حلقة ثالثة بنين • إعداد: أ.هشام غنوم', 1024, 375);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = 16;
+    return tex;
+  }
+
+  // --- Initialize 3D World ---
+  function init3DWorld() {
+    const container = document.getElementById('game-canvas-container');
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050914);
+    scene.fog = new THREE.FogExp2(0x050914, 0.0044);
+
+    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 600);
+    camera.position.set(0, 3.15, 10.4);
+    camera.lookAt(0, 1.35, -6);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    ambientLight = new THREE.AmbientLight(0xdbeafe, 0.68);
+    scene.add(ambientLight);
+
+    dirLight = new THREE.DirectionalLight(0xfffbeb, 1.3);
+    dirLight.position.set(35, 70, 40);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    scene.add(dirLight);
+
+    stadiumCyanLight = new THREE.PointLight(0x00f2fe, 1.5, 120);
+    stadiumCyanLight.position.set(0, 22, -30);
+    scene.add(stadiumCyanLight);
+
+    buildStarfieldSky();
+    build3DSkyHologramBeacon();
+    buildModularTrackAndGrandstands();
+    buildCrowdSpectators();
+    buildPlayerSupercar();
+    buildDriftTitaniumSparks();
+    buildRainWeatherParticles();
+    buildRivalCarsAndBoostRings();
+    buildFinishLineArch();
+
+    window.addEventListener('resize', onWindowResize);
+    requestAnimationFrame(animateLoop);
+  }
+
+  function buildStarfieldSky() {
+    const starGeo = new THREE.BufferGeometry();
+    const count = 950;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 500;
+      positions[i * 3 + 1] = 25 + Math.random() * 140;
+      positions[i * 3 + 2] = -Math.random() * 450;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.85, transparent: true, opacity: 0.82 });
+    scene.add(new THREE.Points(starGeo, starMat));
+  }
+
+  function build3DSkyHologramBeacon() {
+    skyHologramGroup = new THREE.Group();
+    const holoTex = create8KHologramTexture();
+    const holoMat = new THREE.MeshBasicMaterial({
+      map: holoTex,
+      transparent: true,
+      opacity: 0.8,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+
+    const holoBoard = new THREE.Mesh(new THREE.PlaneGeometry(36, 9), holoMat);
+    holoBoard.position.set(0, 18.5, -68);
+    skyHologramGroup.add(holoBoard);
+
+    skyHoloRing1 = new THREE.Mesh(
+      new THREE.TorusGeometry(6.2, 0.09, 12, 48),
+      new THREE.MeshBasicMaterial({ color: 0x00f2fe, transparent: true, opacity: 0.55 })
+    );
+    skyHoloRing1.position.set(0, 18.5, -69);
+
+    skyHoloRing2 = new THREE.Mesh(
+      new THREE.TorusGeometry(7.4, 0.07, 12, 48),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.42 })
+    );
+    skyHoloRing2.position.set(0, 18.5, -69.5);
+
+    skyHologramGroup.add(skyHoloRing1, skyHoloRing2);
+    scene.add(skyHologramGroup);
+  }
+
+  function buildModularTrackAndGrandstands() {
+    const asphaltTex = createAsphaltTexture();
+    const bannerTex1 = createBannerTexture('مدرسة المعارف حلقة ثالثة بنين', 'إعداد: أ.هشام غنوم | بالميثاق نبلغ الآفاق', '#0c4a6e', '#fbbf24');
+    const bannerTex2 = createBannerTexture('💠 بالميثاق نبلغ الآفاق 💠', 'إعداد: أ.هشام غنوم | مديرة المدرسة: أ.نوال غريب', '#1e1b4b', '#00f2fe');
+
+    const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.45, metalness: 0.2 });
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x064e3b, roughness: 0.9 });
+    turfMaterials.push(grassMat);
+    const curbRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+    const curbWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+    const standTierMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.3 });
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.2 });
+    const lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const neonArchMat = new THREE.MeshBasicMaterial({ color: 0xd946ef });
+
+    for (let i = 0; i < NUM_SEGMENTS; i++) {
+      const segGroup = new THREE.Group();
+      segGroup.position.z = -i * SEGMENT_LENGTH;
+
+      const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(16, SEGMENT_LENGTH), roadMat);
+      roadMesh.rotation.x = -Math.PI / 2;
+      roadMesh.receiveShadow = true;
+      segGroup.add(roadMesh);
+
+      const turfMesh = new THREE.Mesh(new THREE.PlaneGeometry(110, SEGMENT_LENGTH), grassMat);
+      turfMesh.rotation.x = -Math.PI / 2;
+      turfMesh.position.y = -0.05;
+      segGroup.add(turfMesh);
+
+      const numCurbs = 8;
+      const curbLen = SEGMENT_LENGTH / numCurbs;
+      for (let c = 0; c < numCurbs; c++) {
+        const cMat = c % 2 === 0 ? curbRedMat : curbWhiteMat;
+        const leftCurb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, curbLen), cMat);
+        leftCurb.position.set(-8.45, 0.09, -SEGMENT_LENGTH / 2 + c * curbLen + curbLen / 2);
+        const rightCurb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, curbLen), cMat);
+        rightCurb.position.set(8.45, 0.09, -SEGMENT_LENGTH / 2 + c * curbLen + curbLen / 2);
+        segGroup.add(leftCurb, rightCurb);
+      }
+
+      for (let tier = 0; tier < 4; tier++) {
+        const tierMeshL = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, SEGMENT_LENGTH - 0.3), standTierMat);
+        tierMeshL.position.set(-10.2 - tier * 1.75, 0.55 + tier * 1.05, 0);
+        const tierMeshR = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, SEGMENT_LENGTH - 0.3), standTierMat);
+        tierMeshR.position.set(10.2 + tier * 1.75, 0.55 + tier * 1.05, 0);
+        segGroup.add(tierMeshL, tierMeshR);
+      }
+
+      const barrierMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide });
+      const barrierL = new THREE.Mesh(new THREE.PlaneGeometry(SEGMENT_LENGTH, 1.1), barrierMat);
+      barrierL.rotation.y = Math.PI / 2;
+      barrierL.position.set(-9.1, 0.55, 0);
+      const barrierR = new THREE.Mesh(new THREE.PlaneGeometry(SEGMENT_LENGTH, 1.1), barrierMat);
+      barrierR.rotation.y = Math.PI / 2;
+      barrierR.position.set(9.1, 0.55, 0);
+      segGroup.add(barrierL, barrierR);
+
+      [-10.2, 10.2].forEach((xPos) => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.22, 12, 8), poleMat);
+        pole.position.set(xPos, 6, 0);
+        const lampHead = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 0.7), lampGlowMat);
+        lampHead.position.set(xPos > 0 ? xPos - 0.6 : xPos + 0.6, 12, 0);
+        segGroup.add(pole, lampHead);
+      });
+
+      if (i % 3 === 1) {
+        const gantryGroup = new THREE.Group();
+        const pillarL = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 9.5, 12), poleMat);
+        pillarL.position.set(-9.3, 4.75, 0);
+        const pillarR = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 9.5, 12), poleMat);
+        pillarR.position.set(9.3, 4.75, 0);
+        gantryGroup.add(pillarL, pillarR);
+
+        const bannerMat = new THREE.MeshBasicMaterial({
+          map: i % 2 === 0 ? bannerTex1 : bannerTex2,
+          side: THREE.DoubleSide
+        });
+        const bannerBoard = new THREE.Mesh(new THREE.BoxGeometry(19.2, 3.4, 0.4), bannerMat);
+        bannerBoard.position.set(0, 8.3, 0);
+        gantryGroup.add(bannerBoard);
+        segGroup.add(gantryGroup);
+      }
+
+      const neonRing = new THREE.Mesh(new THREE.TorusGeometry(9.2, 0.16, 10, 32, Math.PI), neonArchMat);
+      neonRing.position.set(0, 0.2, -SEGMENT_LENGTH * 0.5);
+      neonRing.visible = false;
+      segGroup.add(neonRing);
+      neonArches.push(neonRing);
+
+      scene.add(segGroup);
+      trackSegments.push(segGroup);
+    }
+  }
+
+  // --- Articulated 3D Human Spectators ---
+  function buildCrowdSpectators() {
+    const totalSpectators = CROWD_COUNT_PER_SIDE * 2;
+    const torsoMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.20, 0.72, 10), new THREE.MeshLambertMaterial({ color: 0xffffff }), totalSpectators);
+    const headMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.19, 12, 12), new THREE.MeshLambertMaterial({ color: 0xfde68a }), totalSpectators);
+
+    const armGeo = new THREE.CylinderGeometry(0.065, 0.055, 0.58, 8);
+    armGeo.translate(0, 0.24, 0);
+    const leftArmMesh = new THREE.InstancedMesh(armGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), totalSpectators);
+    const rightArmMesh = new THREE.InstancedMesh(armGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), totalSpectators);
+
+    const flagGeo = new THREE.BoxGeometry(0.08, 0.48, 0.28);
+    flagGeo.translate(0, 0.62, 0);
+    const flagMesh = new THREE.InstancedMesh(flagGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), totalSpectators);
+
+    const jerseyPalette = [
+      new THREE.Color(0x00f2fe), new THREE.Color(0xfbbf24), new THREE.Color(0xf43f5e),
+      new THREE.Color(0x10b981), new THREE.Color(0xa855f7), new THREE.Color(0x38bdf8),
+      new THREE.Color(0xffffff), new THREE.Color(0xf97316)
+    ];
+    const skinPalette = [
+      new THREE.Color(0xfde68a), new THREE.Color(0xfcd34d),
+      new THREE.Color(0xf59e0b), new THREE.Color(0xfef3c7)
+    ];
+
+    crowdData = [];
+    for (let i = 0; i < totalSpectators; i++) {
+      const side = i < CROWD_COUNT_PER_SIDE ? -1 : 1;
+      const tier = i % 4;
+      const zPos = -Math.random() * (SEGMENT_LENGTH * (NUM_SEGMENTS - 2)) + 12;
+      const baseX = side * (10.1 + tier * 1.75 + (Math.random() - 0.5) * 0.55);
+      const baseY = 1.38 + tier * 1.05;
+      const phase = Math.random() * Math.PI * 2;
+      const speed = 3.5 + Math.random() * 3.5;
+      const hasFlag = i % 2 === 0;
+
+      crowdData.push({ side, tier, baseX, baseY, zPos, phase, speed, hasFlag });
+
+      const jColor = jerseyPalette[i % jerseyPalette.length];
+      torsoMesh.setColorAt(i, jColor);
+      leftArmMesh.setColorAt(i, jColor);
+      rightArmMesh.setColorAt(i, jColor);
+      headMesh.setColorAt(i, skinPalette[i % skinPalette.length]);
+      flagMesh.setColorAt(i, jerseyPalette[(i + 2) % jerseyPalette.length]);
+    }
+
+    scene.add(torsoMesh, headMesh, leftArmMesh, rightArmMesh, flagMesh);
+    crowdParts = { torsoMesh, headMesh, leftArmMesh, rightArmMesh, flagMesh, totalSpectators };
+  }
+
+  // --- Underfloor Titanium Sparks & Rain Weather Particles ---
+  function buildDriftTitaniumSparks() {
+    const count = 60;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    sparkVelocities = [];
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = 0;
+      pos[i * 3 + 1] = -10;
+      pos[i * 3 + 2] = 0;
+      sparkVelocities.push({ vx: 0, vy: 0, vz: 0, life: 0 });
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color: 0xfef08a, size: 0.28, transparent: true, opacity: 0.95 });
+    sparkParticles = new THREE.Points(geo, mat);
+    scene.add(sparkParticles);
+  }
+
+  function emitUnderfloorSparks(carX) {
+    if (!sparkParticles) return;
+    const posAttr = sparkParticles.geometry.attributes.position;
+    for (let i = 0; i < sparkVelocities.length; i++) {
+      posAttr.array[i * 3] = carX + (Math.random() - 0.5) * 1.6;
+      posAttr.array[i * 3 + 1] = 0.12 + Math.random() * 0.25;
+      posAttr.array[i * 3 + 2] = 5.8 + Math.random() * 1.5;
+      sparkVelocities[i] = {
+        vx: (Math.random() - 0.5) * 8,
+        vy: 2 + Math.random() * 6,
+        vz: 12 + Math.random() * 18,
+        life: 0.45 + Math.random() * 0.35
+      };
+    }
+    posAttr.needsUpdate = true;
+  }
+
+  function buildRainWeatherParticles() {
+    const count = 700;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 50;
+      pos[i * 3 + 1] = Math.random() * 25;
+      pos[i * 3 + 2] = 15 - Math.random() * 90;
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.22, transparent: true, opacity: 0.6 });
+    rainParticles = new THREE.Points(geo, mat);
+    rainParticles.visible = false;
+    scene.add(rainParticles);
+  }
+
+  // --- 3 Realistic Race Car Models (F1 Grand Prix, GT3 Carbon, Cyberpunk Hypercar V12) ---
+  function createNumberDecalTexture(numStr) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(64, 64, 56, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.stroke();
+    ctx.fillStyle = '#090d16';
+    ctx.font = '900 64px Orbitron, Cairo, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(numStr || '10', 64, 68);
+    return new THREE.CanvasTexture(canvas);
+  }
+
+  function createPirelliWheel(radius, width, ringColorHex) {
+    const wGroup = new THREE.Group();
+    const tireGeo = new THREE.CylinderGeometry(radius, radius, width, 32);
+    tireGeo.rotateZ(Math.PI / 2);
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.75, metalness: 0.1 });
+    const tireMesh = new THREE.Mesh(tireGeo, tireMat);
+    tireMesh.castShadow = true;
+    wGroup.add(tireMesh);
+
+    const ringGeo = new THREE.RingGeometry(radius * 0.64, radius * 0.78, 32);
+    const ringMat = new THREE.MeshBasicMaterial({ color: ringColorHex, side: THREE.DoubleSide });
+    const ringOut = new THREE.Mesh(ringGeo, ringMat);
+    ringOut.rotation.y = Math.PI / 2;
+    ringOut.position.x = width / 2 + 0.005;
+    const ringIn = new THREE.Mesh(ringGeo, ringMat);
+    ringIn.rotation.y = Math.PI / 2;
+    ringIn.position.x = -width / 2 - 0.005;
+    wGroup.add(ringOut, ringIn);
+
+    // Glowing Red-Hot Carbon Ceramic Brake Disc inside Rim!
+    const brakeGeo = new THREE.CylinderGeometry(radius * 0.46, radius * 0.46, width * 0.5, 20);
+    brakeGeo.rotateZ(Math.PI / 2);
+    const brakeMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+    wGroup.add(new THREE.Mesh(brakeGeo, brakeMat));
+
+    const rimGeo = new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width + 0.01, 24);
+    rimGeo.rotateZ(Math.PI / 2);
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.9, roughness: 0.2 });
+    wGroup.add(new THREE.Mesh(rimGeo, rimMat));
+
+    const spokeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.15 });
+    for (let s = 0; s < 6; s++) {
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(width + 0.02, radius * 1.15, 0.045), spokeMat);
+      spoke.rotation.x = (s * Math.PI) / 6;
+      wGroup.add(spoke);
+    }
+
+    const nutGeo = new THREE.CylinderGeometry(0.08, 0.08, width + 0.04, 16);
+    nutGeo.rotateZ(Math.PI / 2);
+    wGroup.add(new THREE.Mesh(nutGeo, new THREE.MeshBasicMaterial({ color: 0xef4444 })));
+
+    return wGroup;
+  }
+
+  function buildPlayerSupercar() {
+    if (carGroup) scene.remove(carGroup);
+    carGroup = new THREE.Group();
+    carGroup.position.set(0, 0.02, 4.3);
+    carGroup.scale.set(1.22, 1.22, 1.22);
+
+    carBodyMaterial = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(STATE.carColor),
+      emissive: new THREE.Color(STATE.carColor),
+      emissiveIntensity: 0.15,
+      metalness: 0.72,
+      roughness: 0.16
+    });
+
+    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35, metalness: 0.65 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.15, metalness: 0.95 });
+    const goldAccentMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.85 });
+    const visorMat = new THREE.MeshStandardMaterial({ color: 0x00f2fe, roughness: 0.08, metalness: 0.95 });
+    const rainLightMat = new THREE.MeshBasicMaterial({ color: 0xff1133 });
+    const decalTex = createNumberDecalTexture(STATE.driverNumber);
+
+    const carSpotLight = new THREE.PointLight(0xffffff, 2.5, 26);
+    carSpotLight.position.set(0, 5.2, 1.2);
+    carGroup.add(carSpotLight);
+
+    // Neon Underglow Plane underneath Car
+    const underGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.7, 4.9),
+      new THREE.MeshBasicMaterial({ color: 0x00f2fe, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
+    );
+    underGlow.rotation.x = -Math.PI / 2;
+    underGlow.position.y = 0.03;
+    carGroup.add(underGlow);
+
+    // 3D Energy Shield Dome around Car (Visible when Titanium Shield R is active!)
+    shieldSphereMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(2.85, 24, 18),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.38 })
+    );
+    shieldSphereMesh.scale.set(0.65, 0.45, 1.15);
+    shieldSphereMesh.position.y = 0.65;
+    shieldSphereMesh.visible = STATE.shieldActive;
+    carGroup.add(shieldSphereMesh);
+
+    wheels = [];
+    nitroFlames = [];
+    drsFlapMesh = null;
+
+    if (STATE.carModel === 'gt3') {
+      buildGT3SupercarGeometry(carbonMat, chromeMat, goldAccentMat, visorMat, rainLightMat, decalTex);
+    } else if (STATE.carModel === 'hyper') {
+      buildCyberHypercarGeometry(carbonMat, chromeMat, goldAccentMat, visorMat, rainLightMat, decalTex);
+    } else {
+      buildFormula1Geometry(carbonMat, chromeMat, goldAccentMat, visorMat, rainLightMat, decalTex);
+    }
+
+    scene.add(carGroup);
+  }
+
+  function buildFormula1Geometry(carbonMat, chromeMat, goldAccentMat, visorMat, rainLightMat, decalTex) {
+    const floorShape = new THREE.Shape();
+    floorShape.moveTo(-0.98, -1.6);
+    floorShape.lineTo(0.98, -1.6);
+    floorShape.lineTo(1.08, 1.5);
+    floorShape.lineTo(0.65, 2.4);
+    floorShape.lineTo(-0.65, 2.4);
+    floorShape.lineTo(-1.08, 1.5);
+    floorShape.closePath();
+
+    const floorGeo = new THREE.ExtrudeGeometry(floorShape, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02 });
+    floorGeo.rotateX(Math.PI / 2);
+    const floorMesh = new THREE.Mesh(floorGeo, carbonMat);
+    floorMesh.position.y = 0.22;
+    floorMesh.castShadow = true;
+    carGroup.add(floorMesh);
+
+    const bodyGeo = new THREE.CylinderGeometry(0.32, 0.56, 2.8, 20);
+    bodyGeo.rotateX(Math.PI / 2);
+    bodyGeo.scale(1.15, 0.82, 1);
+    const monocoque = new THREE.Mesh(bodyGeo, carBodyMaterial);
+    monocoque.position.set(0, 0.54, 0.2);
+    monocoque.castShadow = true;
+    carGroup.add(monocoque);
+
+    const noseGeo = new THREE.CylinderGeometry(0.14, 0.34, 1.95, 20);
+    noseGeo.rotateX(Math.PI / 2);
+    noseGeo.scale(1.15, 0.65, 1);
+    const noseCone = new THREE.Mesh(noseGeo, carBodyMaterial);
+    noseCone.position.set(0, 0.42, -1.95);
+    noseCone.rotation.x = 0.11;
+    noseCone.castShadow = true;
+    carGroup.add(noseCone);
+
+    const decalPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.36, 0.36),
+      new THREE.MeshBasicMaterial({ map: decalTex, transparent: true })
+    );
+    decalPlane.rotation.x = -Math.PI / 2 + 0.11;
+    decalPlane.position.set(0, 0.55, -1.75);
+    carGroup.add(decalPlane);
+
+    [-0.58, 0.58].forEach((xSide) => {
+      const sidepodGeo = new THREE.CylinderGeometry(0.24, 0.4, 2.15, 16);
+      sidepodGeo.rotateX(Math.PI / 2);
+      sidepodGeo.scale(1.15, 0.82, 1);
+      const sidepod = new THREE.Mesh(sidepodGeo, carBodyMaterial);
+      sidepod.position.set(xSide, 0.46, 0.35);
+      sidepod.rotation.y = xSide > 0 ? -0.12 : 0.12;
+      carGroup.add(sidepod);
+
+      const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.12), carbonMat);
+      scoop.position.set(xSide * 1.05, 0.48, -0.68);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 1.85), goldAccentMat);
+      trim.position.set(xSide * 1.42, 0.48, 0.35);
+      trim.rotation.y = xSide > 0 ? -0.12 : 0.12;
+      carGroup.add(scoop, trim);
+    });
+
+    const airbox = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 0.85, 16), carBodyMaterial);
+    airbox.position.set(0, 0.88, 0.35);
+    airbox.rotation.x = -0.35;
+    const tCam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.14), goldAccentMat);
+    tCam.position.set(0, 1.28, 0.28);
+    carGroup.add(airbox, tCam);
+
+    const finShape = new THREE.Shape();
+    finShape.moveTo(0, 0.65);
+    finShape.lineTo(0, 1.22);
+    finShape.lineTo(1.55, 0.82);
+    finShape.lineTo(1.55, 0.55);
+    finShape.closePath();
+    const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.04, bevelEnabled: false });
+    finGeo.rotateY(Math.PI / 2);
+    const sharkFin = new THREE.Mesh(finGeo, carbonMat);
+    sharkFin.position.set(-0.02, 0, 0.35);
+    carGroup.add(sharkFin);
+
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.21, 20, 20), goldAccentMat);
+    helmet.position.set(0, 0.84, -0.25);
+    const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.12, 16, 1, false, -Math.PI * 0.4, Math.PI * 0.8), visorMat);
+    visor.position.set(0, 0.85, -0.26);
+    visor.rotation.y = Math.PI;
+    carGroup.add(helmet, visor);
+
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.038, 12, 24, Math.PI), carbonMat);
+    haloRing.rotation.x = Math.PI / 2 + 0.18;
+    haloRing.rotation.z = Math.PI;
+    haloRing.position.set(0, 0.94, -0.25);
+    const haloPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.35, 12), carbonMat);
+    haloPillar.position.set(0, 0.8, -0.62);
+    haloPillar.rotation.x = 0.45;
+    carGroup.add(haloRing, haloPillar);
+
+    const fwMain = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.05, 0.38), carbonMat);
+    fwMain.position.set(0, 0.22, -2.75);
+    const fwFlap = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.04, 0.24), carBodyMaterial);
+    fwFlap.position.set(0, 0.28, -2.62);
+    fwFlap.rotation.x = 0.22;
+    carGroup.add(fwMain, fwFlap);
+
+    [-1.18, 1.18].forEach((xEnd) => {
+      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, 0.55), carBodyMaterial);
+      endplate.position.set(xEnd, 0.32, -2.7);
+      carGroup.add(endplate);
+    });
+
+    const rwSupport = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.28), carbonMat);
+    rwSupport.position.set(0, 0.85, 2.08);
+    const rwMainPlane = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.07, 0.38), carBodyMaterial);
+    rwMainPlane.position.set(0, 1.18, 2.15);
+    rwMainPlane.rotation.x = 0.18;
+
+    // Animated DRS Rear Wing Flap (Flattens open when DRS X is activated!)
+    drsFlapMesh = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.06, 0.24), carbonMat);
+    drsFlapMesh.position.set(0, 1.32, 2.22);
+    drsFlapMesh.rotation.x = STATE.drsActive ? 0.02 : 0.38;
+    carGroup.add(rwSupport, rwMainPlane, drsFlapMesh);
+
+    [-0.87, 0.87].forEach((xEnd) => {
+      const rwEndplate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.82, 0.58), carbonMat);
+      rwEndplate.position.set(xEnd, 1.04, 2.16);
+      const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.04), rainLightMat);
+      ledStrip.position.set(xEnd, 1.08, 2.45);
+      carGroup.add(rwEndplate, ledStrip);
+    });
+
+    const fiaLight = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.08), rainLightMat);
+    fiaLight.position.set(0, 0.44, 2.38);
+    const exhaustPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.4, 16), chromeMat);
+    exhaustPipe.rotateX(Math.PI / 2);
+    exhaustPipe.position.set(0, 0.62, 2.32);
+    carGroup.add(fiaLight, exhaustPipe);
+
+    const flameGeo = new THREE.ConeGeometry(0.28, 2.2, 16);
+    flameGeo.rotateX(Math.PI / 2);
+    const centerFlame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: 0x00f2fe, transparent: true, opacity: 0.4 }));
+    centerFlame.position.set(0, 0.62, 3.4);
+    carGroup.add(centerFlame);
+    nitroFlames.push(centerFlame);
+
+    const wheelLayout = [
+      { x: -1.18, y: 0.42, z: -1.68, r: 0.42, w: 0.42 },
+      { x:  1.18, y: 0.42, z: -1.68, r: 0.42, w: 0.42 },
+      { x: -1.24, y: 0.45, z:  1.52, r: 0.45, w: 0.54 },
+      { x:  1.24, y: 0.45, z:  1.52, r: 0.45, w: 0.54 }
+    ];
+
+    wheelLayout.forEach((wl) => {
+      const strutLen = Math.abs(wl.x) - 0.3;
+      const strutCenter = wl.x > 0 ? 0.3 + strutLen / 2 : -0.3 - strutLen / 2;
+      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, strutLen, 8), carbonMat);
+      upperArm.rotateZ(Math.PI / 2);
+      upperArm.position.set(strutCenter, wl.y + 0.1, wl.z);
+      const lowerArm = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, strutLen, 8), carbonMat);
+      lowerArm.rotateZ(Math.PI / 2);
+      lowerArm.position.set(strutCenter, wl.y - 0.1, wl.z);
+      carGroup.add(upperArm, lowerArm);
+
+      const wheelMesh = createPirelliWheel(wl.r, wl.w, 0xfbbf24);
+      wheelMesh.position.set(wl.x, wl.y, wl.z);
+      carGroup.add(wheelMesh);
+      wheels.push(wheelMesh);
+    });
+  }
+
+  function buildGT3SupercarGeometry(carbonMat, chromeMat, goldAccentMat, visorMat, rainLightMat, decalTex) {
+    const profile = new THREE.Shape();
+    profile.moveTo(-2.45, 0.22);
+    profile.lineTo(-2.35, 0.52);
+    profile.quadraticCurveTo(-1.55, 0.72, -0.85, 0.76);
+    profile.quadraticCurveTo(-0.35, 1.24, 0.25, 1.22);
+    profile.quadraticCurveTo(1.25, 1.18, 2.25, 0.84);
+    profile.lineTo(2.42, 0.78);
+    profile.lineTo(2.42, 0.26);
+    profile.closePath();
+
+    const bodyGeo = new THREE.ExtrudeGeometry(profile, {
+      depth: 1.96, bevelEnabled: true, bevelSegments: 5, steps: 1, bevelSize: 0.16, bevelThickness: 0.16
+    });
+    bodyGeo.rotateY(Math.PI / 2);
+    bodyGeo.translate(-0.98, 0, 0);
+    const mainBody = new THREE.Mesh(bodyGeo, carBodyMaterial);
+    mainBody.castShadow = true;
+    carGroup.add(mainBody);
+
+    const cabinProfile = new THREE.Shape();
+    cabinProfile.moveTo(-0.82, 0.75);
+    cabinProfile.quadraticCurveTo(-0.32, 1.26, 0.28, 1.24);
+    cabinProfile.quadraticCurveTo(1.05, 1.18, 1.48, 0.86);
+    cabinProfile.lineTo(-0.82, 0.75);
+    const cabinGeo = new THREE.ExtrudeGeometry(cabinProfile, {
+      depth: 1.42, bevelEnabled: true, bevelSegments: 4, bevelSize: 0.08, bevelThickness: 0.08
+    });
+    cabinGeo.rotateY(Math.PI / 2);
+    cabinGeo.translate(-0.71, 0.02, 0);
+    carGroup.add(new THREE.Mesh(cabinGeo, new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.95 })));
+
+    const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.08, 5.15), carbonMat);
+    splitter.position.set(0, 0.2, 0);
+    carGroup.add(splitter);
+
+    [-0.18, 0.18].forEach((sx) => {
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 4.75), goldAccentMat);
+      stripe.position.set(sx, 0.82, 0.05);
+      carGroup.add(stripe);
+    });
+
+    [-0.65, 0.65].forEach((px) => {
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 0.25), carbonMat);
+      strut.position.set(px, 1.1, 2.15);
+      strut.rotation.x = -0.2;
+      carGroup.add(strut);
+    });
+    drsFlapMesh = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.08, 0.48), carbonMat);
+    drsFlapMesh.position.set(0, 1.38, 2.24);
+    drsFlapMesh.rotation.x = 0.18;
+    carGroup.add(drsFlapMesh);
+
+    const ledBar = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.1, 0.08), rainLightMat);
+    ledBar.position.set(0, 0.72, 2.46);
+    carGroup.add(ledBar);
+
+    const flameGeo = new THREE.ConeGeometry(0.24, 1.9, 14);
+    flameGeo.rotateX(Math.PI / 2);
+    [-0.48, 0.48].forEach((ex) => {
+      const flame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: 0x00f2fe, transparent: true, opacity: 0.4 }));
+      flame.position.set(ex, 0.36, 3.35);
+      carGroup.add(flame);
+      nitroFlames.push(flame);
+    });
+
+    [[-1.16, 0.44, -1.48], [1.16, 0.44, -1.48], [-1.20, 0.46, 1.45], [1.20, 0.46, 1.45]].forEach(([wx, wy, wz]) => {
+      const wMesh = createPirelliWheel(0.45, 0.42, 0x00f2fe);
+      wMesh.position.set(wx, wy, wz);
+      carGroup.add(wMesh);
+      wheels.push(wMesh);
+    });
+  }
+
+  // --- MODEL 3: Cyberpunk LeMans Hypercar V12 (Futuristic High School Favorite!) ---
+  function buildCyberHypercarGeometry(carbonMat, chromeMat, goldAccentMat, visorMat, rainLightMat, decalTex) {
+    // Low-slung wedge LeMans prototype profile
+    const profile = new THREE.Shape();
+    profile.moveTo(-2.55, 0.18);
+    profile.lineTo(-2.48, 0.44);
+    profile.quadraticCurveTo(-1.4, 0.65, -0.7, 0.68);
+    profile.quadraticCurveTo(-0.1, 1.15, 0.45, 1.12);
+    profile.lineTo(2.35, 0.72);
+    profile.lineTo(2.5, 0.22);
+    profile.closePath();
+
+    const bodyGeo = new THREE.ExtrudeGeometry(profile, {
+      depth: 2.1, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: 0.14, bevelThickness: 0.14
+    });
+    bodyGeo.rotateY(Math.PI / 2);
+    bodyGeo.translate(-1.05, 0, 0);
+    const hyperBody = new THREE.Mesh(bodyGeo, carBodyMaterial);
+    hyperBody.castShadow = true;
+    carGroup.add(hyperBody);
+
+    // Tear-drop Cyber Laser Canopy
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.68, 24, 16), visorMat);
+    canopy.scale.set(0.95, 0.58, 1.85);
+    canopy.position.set(0, 0.88, -0.1);
+    carGroup.add(canopy);
+
+    // LeMans Dorsal Aero Shark Fin + Neon Trim
+    const dorsalFin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 2.1), carbonMat);
+    dorsalFin.position.set(0, 1.05, 1.15);
+    carGroup.add(dorsalFin);
+
+    // Full-Width Cyber Neon Tail Light Blade & Active DRS Wing
+    const neonBlade = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x00f2fe }));
+    neonBlade.position.set(0, 0.68, 2.52);
+    const redBlade = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.07, 0.08), rainLightMat);
+    redBlade.position.set(0, 0.56, 2.52);
+    carGroup.add(neonBlade, redBlade);
+
+    drsFlapMesh = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.07, 0.45), carbonMat);
+    drsFlapMesh.position.set(0, 1.18, 2.28);
+    drsFlapMesh.rotation.x = 0.2;
+    carGroup.add(drsFlapMesh);
+
+    // Triple Afterburner Plasma Thrusters
+    const flameGeo = new THREE.ConeGeometry(0.22, 2.1, 14);
+    flameGeo.rotateX(Math.PI / 2);
+    [-0.38, 0, 0.38].forEach((ex) => {
+      const flame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.45 }));
+      flame.position.set(ex, 0.4, 3.45);
+      carGroup.add(flame);
+      nitroFlames.push(flame);
+    });
+
+    [[-1.2, 0.45, -1.52], [1.2, 0.45, -1.52], [-1.24, 0.48, 1.48], [1.24, 0.48, 1.48]].forEach(([wx, wy, wz]) => {
+      const wMesh = createPirelliWheel(0.46, 0.46, 0xd946ef);
+      wMesh.position.set(wx, wy, wz);
+      carGroup.add(wMesh);
+      wheels.push(wMesh);
+    });
+  }
+
+  // --- Rival AI Race Cars & Boost Rings ---
+  function createRivalF1CarMesh(colorHex) {
+    const rGroup = new THREE.Group();
+    const rBodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.65, roughness: 0.2 });
+    const rCarbon = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 });
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.5, 3.6, 16), rBodyMat);
+    body.rotateX(Math.PI / 2);
+    body.scale.set(1.1, 0.7, 1);
+    body.position.y = 0.45;
+    rGroup.add(body);
+
+    const fWing = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 0.35), rCarbon);
+    fWing.position.set(0, 0.22, -1.9);
+    const rWing = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 0.35), rCarbon);
+    rWing.position.set(0, 0.85, 1.75);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    helmet.position.set(0, 0.75, -0.1);
+    rGroup.add(fWing, rWing, helmet);
+
+    [[-1.05, 0.38, -1.3], [1.05, 0.38, -1.3], [-1.10, 0.40, 1.3], [1.10, 0.40, 1.3]].forEach(([wx, wy, wz]) => {
+      const w = createPirelliWheel(0.38, 0.36, colorHex);
+      w.position.set(wx, wy, wz);
+      rGroup.add(w);
+    });
+    return rGroup;
+  }
+
+  function buildRivalCarsAndBoostRings() {
+    const rivalColors = [0x38bdf8, 0xf59e0b, 0xa855f7];
+    const rivalLanes = [-4.2, 4.2, -4.2];
+    rivalCars = [];
+
+    for (let r = 0; r < 3; r++) {
+      const mesh = createRivalF1CarMesh(rivalColors[r]);
+      const zStart = -22 - r * 38;
+      mesh.position.set(rivalLanes[r], 0.02, zStart);
+      scene.add(mesh);
+      rivalCars.push({ mesh, baseLaneX: rivalLanes[r], zOffset: zStart });
+    }
+
+    boostRings = [];
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x00f2fe });
+    const innerMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+    const ringLanes = [0, -4.2, 4.2];
+
+    for (let b = 0; b < 3; b++) {
+      const bGroup = new THREE.Group();
+      bGroup.add(new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.12, 12, 28), ringMat));
+      bGroup.add(new THREE.Mesh(new THREE.CircleGeometry(1.35, 24), innerMat));
+      const zPos = -45 - b * 65;
+      bGroup.position.set(ringLanes[b], 1.35, zPos);
+      scene.add(bGroup);
+      boostRings.push({ group: bGroup, laneX: ringLanes[b], zPos, collected: false });
+    }
+  }
+
+  function applyWorldStageBiome(questionIdx) {
+    const stageIdx = Math.min(STAGES.length - 1, Math.floor(questionIdx / 6));
+    const stage = STAGES[stageIdx];
+    const curvePatterns = [0, 0.32, -0.35, 0.25, -0.28, 0.4, -0.4];
+    targetCurveAmount = curvePatterns[questionIdx % curvePatterns.length];
+
+    const stageBadge = document.getElementById('hud-stage-badge');
+    if (stageBadge) stageBadge.textContent = stage.name;
+
+    if (stageIdx === currentStageIndex) return;
+    currentStageIndex = stageIdx;
+
+    if (scene) {
+      scene.background = new THREE.Color(stage.skyColor);
+      scene.fog.color.setHex(stage.fogColor);
+    }
+    if (ambientLight) ambientLight.color.setHex(stage.ambientColor);
+    if (dirLight) dirLight.color.setHex(stage.dirColor);
+    if (stadiumCyanLight) stadiumCyanLight.color.setHex(stage.neonColor);
+
+    turfMaterials.forEach((m) => m.color.setHex(stage.turfColor));
+    neonArches.forEach((arch) => {
+      arch.visible = stage.showNeonTunnel;
+      arch.material.color.setHex(stage.neonColor);
+    });
+
+    // Enable rain automatically in Stage 4 (Storm Finale)
+    if (stageIdx === 3 && rainParticles) {
+      rainParticles.visible = true;
+    }
+  }
+
+  function buildFinishLineArch() {
+    finishArchGroup = new THREE.Group();
+    const checkerTex = createCheckerTexture();
+    const archMat = new THREE.MeshStandardMaterial({ map: checkerTex });
+
+    const leftCol = new THREE.Mesh(new THREE.BoxGeometry(1.2, 10, 1.2), archMat);
+    leftCol.position.set(-8.6, 5, 0);
+    const rightCol = new THREE.Mesh(new THREE.BoxGeometry(1.2, 10, 1.2), archMat);
+    rightCol.position.set(8.6, 5, 0);
+
+    const topBannerTex = createBannerTexture('🏁 خط النهاية - FINISH LINE 🏁', 'إعداد: أ.هشام غنوم | مدرسة المعارف', '#065f46', '#fbbf24');
+    const topBeam = new THREE.Mesh(new THREE.BoxGeometry(18.6, 3.2, 1.2), new THREE.MeshBasicMaterial({ map: topBannerTex }));
+    topBeam.position.set(0, 9.2, 0);
+
+    finishArchGroup.add(leftCol, rightCol, topBeam);
+    finishArchGroup.position.z = -350;
+    finishArchGroup.visible = false;
+    scene.add(finishArchGroup);
+  }
+
+  // --- Forza Horizon Style Skill Chain Toast Popup ---
+  function triggerHorizonSkillToast(label, pts) {
+    const feed = document.getElementById('horizon-skill-feed');
+    if (!feed) return;
+    const toast = document.createElement('div');
+    toast.className = 'horizon-toast';
+    toast.textContent = `${label} +${pts} PTS`;
+    feed.appendChild(toast);
+    setTimeout(() => {
+      if (toast.parentNode) toast.parentNode.removeChild(toast);
+    }, 1400);
+  }
+
+  function spawnCelebrationFireworks() {
+    const colors = [0x00f2fe, 0xfbbf24, 0x10b981, 0xf43f5e, 0xa855f7];
+    for (let b = 0; b < 4; b++) {
+      const count = 45;
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+      const velocities = [];
+
+      const originX = (b % 2 === 0 ? -1 : 1) * (12 + Math.random() * 7);
+      const originY = 10 + Math.random() * 7;
+      const originZ = -18 - Math.random() * 35;
+
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = originX;
+        positions[i * 3 + 1] = originY;
+        positions[i * 3 + 2] = originZ;
+
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI;
+        const spd = 6 + Math.random() * 10;
+        velocities.push({
+          vx: Math.sin(phi) * Math.cos(theta) * spd,
+          vy: Math.cos(phi) * spd,
+          vz: Math.sin(phi) * Math.sin(theta) * spd
+        });
+      }
+
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const points = new THREE.Points(geo, new THREE.PointsMaterial({
+        color: colors[b % colors.length], size: 0.75, transparent: true, opacity: 1
+      }));
+      scene.add(points);
+      fireworks.push({ points, velocities, age: 0 });
+    }
+  }
+
+  function spawnStadiumCheerBanners() {
+    const phrases = [
+      '🎉 هيا يا بطل المعارف! 🎉',
+      '🔥 تيربو DRS خارق! 🔥',
+      '👏 الجمهور يحيّيك على المضمار! 👏',
+      '🏆 أسطورة العلوم! 🏆'
+    ];
+    [-11.5, 11.5].forEach((xSide, idx) => {
+      const text = phrases[(STATE.currentQIndex + idx) % phrases.length];
+      const tex = createBannerTexture(text, 'هتاف جماهير مدرسة المعارف', '#065f46', '#fbbf24');
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 1, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 2.2), mat);
+      mesh.position.set(xSide, 5.5, -14 - idx * 8);
+      mesh.rotation.y = xSide < 0 ? 0.38 : -0.38;
+      scene.add(mesh);
+      cheerPopups.push({ mesh, age: 0 });
+    });
+  }
+
+  function onWindowResize() {
+    if (!camera || !renderer) return;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  // --- Main 60FPS Animation Loop ---
+  let lastTime = performance.now();
+  function animateLoop(now) {
+    requestAnimationFrame(animateLoop);
+    const dt = Math.min((now - lastTime) / 1000, 0.1);
+    lastTime = now;
+
+    if (STATE.isPaused) {
+      audio.updateEnginePitch(0);
+      renderer.render(scene, camera);
+      return;
+    }
+
+    const target = STATE.raceActive ? STATE.targetSpeed : 38;
+    STATE.speed += (target - STATE.speed) * Math.min(1, dt * 3.5);
+    if (STATE.speed > STATE.topSpeed && STATE.raceActive) {
+      STATE.topSpeed = Math.round(STATE.speed);
+    }
+
+    audio.updateEnginePitch(STATE.speed);
+    updateSpeedometerUI(STATE.speed);
+
+    currentCurveAmount += (targetCurveAmount - currentCurveAmount) * dt * 1.5;
+    trackCurvePhase += dt * (STATE.speed * 0.012);
+
+    const forwardStep = (STATE.speed * 0.34) * dt;
+    trackSegments.forEach((seg) => {
+      seg.position.z += forwardStep;
+      if (seg.position.z > SEGMENT_LENGTH) {
+        seg.position.z -= NUM_SEGMENTS * SEGMENT_LENGTH;
+      }
+      const distAhead = Math.max(0, -seg.position.z);
+      const curveFactor = (distAhead / 140) * (distAhead / 140);
+      seg.position.x = currentCurveAmount * curveFactor * 18;
+      seg.position.y = Math.sin(distAhead * 0.025 + trackCurvePhase) * (curveFactor * 1.4);
+      seg.rotation.y = -currentCurveAmount * (distAhead / 260) * 0.35;
+    });
+
+    // Rival AI Cars & Overtake Detection
+    rivalCars.forEach((rc, idx) => {
+      const relStep = ((STATE.speed - (142 + idx * 15)) * 0.25) * dt;
+      const prevZ = rc.zOffset;
+      rc.zOffset += relStep;
+
+      // Trigger OVERTAKE SKILL bonus when passing a rival car!
+      if (STATE.raceActive && prevZ < 4.3 && rc.zOffset >= 4.3) {
+        STATE.score += 100;
+        document.getElementById('hud-score').textContent = STATE.score.toLocaleString('en-US');
+        triggerHorizonSkillToast('🏎️ تجاوز احترافي OVERTAKE', 100);
+        emitUnderfloorSparks(STATE.currentCarX);
+      }
+
+      if (rc.zOffset > 18) {
+        rc.zOffset = -165 - Math.random() * 50;
+        const lanes = [-4.2, 0, 4.2];
+        rc.baseLaneX = lanes[Math.floor(Math.random() * lanes.length)];
+      } else if (rc.zOffset < -220) {
+        rc.zOffset = -28;
+      }
+
+      const distAhead = Math.max(0, -rc.zOffset);
+      const curveOffset = currentCurveAmount * ((distAhead / 140) ** 2) * 18;
+      const hillY = Math.sin(distAhead * 0.025 + trackCurvePhase) * (((distAhead / 140) ** 2) * 1.4);
+      rc.mesh.position.set(rc.baseLaneX + curveOffset, 0.02 + hillY, rc.zOffset);
+      rc.mesh.rotation.y = -currentCurveAmount * (distAhead / 260) * 0.35;
+    });
+
+    // Interactive Boost Rings
+    boostRings.forEach((br) => {
+      br.zPos += forwardStep;
+      br.group.rotation.z += dt * 2.5;
+      const distAhead = Math.max(0, -br.zPos);
+      const curveOffset = currentCurveAmount * ((distAhead / 140) ** 2) * 18;
+      const hillY = Math.sin(distAhead * 0.025 + trackCurvePhase) * (((distAhead / 140) ** 2) * 1.4);
+      br.group.position.set(br.laneX + curveOffset, 1.35 + hillY, br.zPos);
+
+      if (!br.collected && STATE.raceActive && Math.abs(br.zPos - 4.3) < 2.4 && Math.abs(STATE.currentCarX - br.laneX) < 2.1) {
+        br.collected = true;
+        STATE.score += 75;
+        STATE.ersEnergy = Math.min(100, STATE.ersEnergy + 20);
+        STATE.targetSpeed = Math.min(380, STATE.targetSpeed + 14);
+        STATE.nitroTimer = Math.max(STATE.nitroTimer, 1.2);
+        updateTacticalSkillsUI();
+        document.getElementById('hud-score').textContent = STATE.score.toLocaleString('en-US');
+        triggerHorizonSkillToast('⚡ طاقة تيربو ERS BOOST', 75);
+      }
+
+      if (br.zPos > 14) {
+        br.zPos = -170 - Math.random() * 45;
+        const lanes = [-4.2, 0, 4.2];
+        br.laneX = lanes[Math.floor(Math.random() * lanes.length)];
+        br.collected = false;
+      }
+    });
+
+    if (finishArchGroup && finishArchGroup.visible) {
+      finishArchGroup.position.z += forwardStep;
+      if (finishArchGroup.position.z > 15) finishArchGroup.position.z = -120;
+    }
+
+    // Car Steering, Showroom Rotation & Drift Tilt
+    STATE.currentCarX += (STATE.laneX - STATE.currentCarX) * Math.min(1, dt * 8.5);
+    if (carGroup) {
+      carGroup.position.x = STATE.currentCarX;
+      const steerDelta = STATE.laneX - STATE.currentCarX;
+
+      if (STATE.inGarageShowroom && !STATE.raceActive) {
+        // Gentle showroom turntable rotation so student can admire the 3D car from angles!
+        carGroup.rotation.y = Math.sin(now * 0.0008) * 0.38;
+        carGroup.rotation.z = 0;
+      } else {
+        carGroup.rotation.z = -steerDelta * 0.075;
+        carGroup.rotation.y = -steerDelta * 0.055;
+      }
+      carGroup.position.y = 0.02 + Math.sin(now * 0.032) * 0.022;
+
+      if (shieldSphereMesh) {
+        shieldSphereMesh.visible = STATE.shieldActive;
+        shieldSphereMesh.rotation.y += dt * 1.8;
+      }
+      if (drsFlapMesh) {
+        drsFlapMesh.rotation.x = (STATE.drsActive || STATE.nitroTimer > 0) ? 0.02 : 0.35;
+      }
+    }
+
+    wheels.forEach((w) => { w.rotation.x -= forwardStep * 0.65; });
+
+    // Nitro Flames
+    if (STATE.nitroTimer > 0) {
+      STATE.nitroTimer -= dt;
+      nitroFlames.forEach((f) => {
+        f.material.opacity = 0.9;
+        f.scale.set(1 + Math.random() * 0.35, 1 + Math.random() * 0.35, 1.3 + Math.random() * 0.7);
+      });
+    } else {
+      nitroFlames.forEach((f) => {
+        f.material.opacity = Math.max(0, f.material.opacity - dt * 3);
+      });
+    }
+
+    // Animate Underfloor Titanium Sparks
+    if (sparkParticles) {
+      const posAttr = sparkParticles.geometry.attributes.position;
+      for (let i = 0; i < sparkVelocities.length; i++) {
+        const sv = sparkVelocities[i];
+        if (sv.life > 0) {
+          sv.life -= dt;
+          posAttr.array[i * 3] += sv.vx * dt;
+          posAttr.array[i * 3 + 1] += sv.vy * dt;
+          posAttr.array[i * 3 + 2] += sv.vz * dt;
+          sv.vy -= 14 * dt;
+          if (posAttr.array[i * 3 + 1] < 0.05) {
+            posAttr.array[i * 3 + 1] = 0.05;
+            sv.vy *= -0.45;
+          }
+        } else {
+          posAttr.array[i * 3 + 1] = -10;
+        }
+      }
+      posAttr.needsUpdate = true;
+    }
+
+    // Animate Rain Particles
+    if (rainParticles && rainParticles.visible) {
+      const rPos = rainParticles.geometry.attributes.position;
+      for (let i = 0; i < rPos.count; i++) {
+        rPos.array[i * 3 + 1] -= 28 * dt;
+        rPos.array[i * 3 + 2] += forwardStep * 0.8;
+        if (rPos.array[i * 3 + 1] < 0) rPos.array[i * 3 + 1] = 24;
+        if (rPos.array[i * 3 + 2] > 15) rPos.array[i * 3 + 2] -= 90;
+      }
+      rPos.needsUpdate = true;
+    }
+
+    // Animate 720 Articulated 3D Spectators
+    if (crowdParts) {
+      const isCheering = STATE.celebrationTimer > 0;
+      if (isCheering) STATE.celebrationTimer -= dt;
+
+      const dummy = new THREE.Object3D();
+      const jumpAmp = isCheering ? 0.85 : 0.08;
+      const freqMult = isCheering ? 4.2 : 1.0;
+
+      for (let i = 0; i < crowdParts.totalSpectators; i++) {
+        const cd = crowdData[i];
+        cd.zPos += forwardStep;
+        if (cd.zPos > 16) cd.zPos -= SEGMENT_LENGTH * (NUM_SEGMENTS - 2);
+
+        const distAhead = Math.max(0, -cd.zPos);
+        const curveX = currentCurveAmount * ((distAhead / 140) ** 2) * 18;
+        const hillY = Math.sin(distAhead * 0.025 + trackCurvePhase) * (((distAhead / 140) ** 2) * 1.4);
+        const bounce = Math.abs(Math.sin(now * 0.0045 * cd.speed * freqMult + cd.phase + cd.zPos * 0.15)) * jumpAmp;
+        const curX = cd.baseX + curveX;
+        const curY = cd.baseY + bounce + hillY;
+
+        const faceAngle = cd.side < 0 ? Math.PI * 0.35 : -Math.PI * 0.35;
+        const bodyTwist = isCheering ? Math.sin(now * 0.012 + cd.phase) * 0.35 : 0;
+
+        dummy.position.set(curX, curY, cd.zPos);
+        dummy.rotation.set(0, faceAngle + bodyTwist, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        crowdParts.torsoMesh.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(curX, curY + 0.54, cd.zPos);
+        dummy.rotation.set(isCheering ? Math.sin(now * 0.02 + i) * 0.25 : 0, faceAngle + bodyTwist, 0);
+        dummy.updateMatrix();
+        crowdParts.headMesh.setMatrixAt(i, dummy.matrix);
+
+        const shoulderOffset = 0.26;
+        const sxL = curX - Math.cos(faceAngle) * shoulderOffset;
+        const szL = cd.zPos + Math.sin(faceAngle) * shoulderOffset;
+        const sxR = curX + Math.cos(faceAngle) * shoulderOffset;
+        const szR = cd.zPos - Math.sin(faceAngle) * shoulderOffset;
+
+        if (isCheering) {
+          const waveAngle = Math.sin(now * 0.022 * (cd.speed * 0.5) + cd.phase) * 0.55;
+          dummy.position.set(sxL, curY + 0.26, szL);
+          dummy.rotation.set(waveAngle * 0.4, faceAngle, 0.35 + waveAngle);
+          dummy.updateMatrix();
+          crowdParts.leftArmMesh.setMatrixAt(i, dummy.matrix);
+
+          dummy.position.set(sxR, curY + 0.26, szR);
+          dummy.rotation.set(-waveAngle * 0.4, faceAngle, -0.35 + waveAngle);
+          dummy.updateMatrix();
+          crowdParts.rightArmMesh.setMatrixAt(i, dummy.matrix);
+
+          dummy.scale.set(cd.hasFlag ? 1.2 : 0.001, cd.hasFlag ? 1.2 : 0.001, cd.hasFlag ? 1.2 : 0.001);
+          dummy.updateMatrix();
+          crowdParts.flagMesh.setMatrixAt(i, dummy.matrix);
+        } else {
+          const idleSway = Math.sin(now * 0.004 + cd.phase) * 0.12;
+          dummy.position.set(sxL, curY + 0.24, szL);
+          dummy.rotation.set(0.3, faceAngle, 2.5 + idleSway);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          crowdParts.leftArmMesh.setMatrixAt(i, dummy.matrix);
+
+          dummy.position.set(sxR, curY + 0.24, szR);
+          dummy.rotation.set(0.3, faceAngle, -2.5 - idleSway);
+          dummy.updateMatrix();
+          crowdParts.rightArmMesh.setMatrixAt(i, dummy.matrix);
+
+          dummy.scale.set(0.001, 0.001, 0.001);
+          dummy.updateMatrix();
+          crowdParts.flagMesh.setMatrixAt(i, dummy.matrix);
+        }
+      }
+
+      crowdParts.torsoMesh.instanceMatrix.needsUpdate = true;
+      crowdParts.headMesh.instanceMatrix.needsUpdate = true;
+      crowdParts.leftArmMesh.instanceMatrix.needsUpdate = true;
+      crowdParts.rightArmMesh.instanceMatrix.needsUpdate = true;
+      crowdParts.flagMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    for (let i = cheerPopups.length - 1; i >= 0; i--) {
+      const cp = cheerPopups[i];
+      cp.age += dt;
+      cp.mesh.position.y += dt * 1.4;
+      cp.mesh.position.z += forwardStep * 0.35;
+      cp.mesh.material.opacity = Math.max(0, 1 - cp.age / 2.8);
+      if (cp.age >= 2.8) {
+        scene.remove(cp.mesh);
+        cheerPopups.splice(i, 1);
+      }
+    }
+
+    for (let i = fireworks.length - 1; i >= 0; i--) {
+      const fw = fireworks[i];
+      fw.age += dt;
+      const posAttr = fw.points.geometry.attributes.position;
+      for (let p = 0; p < fw.velocities.length; p++) {
+        const v = fw.velocities[p];
+        posAttr.array[p * 3] += v.vx * dt;
+        posAttr.array[p * 3 + 1] += v.vy * dt;
+        posAttr.array[p * 3 + 2] += v.vz * dt;
+        v.vy -= 9.8 * dt;
+      }
+      posAttr.needsUpdate = true;
+      fw.points.material.opacity = Math.max(0, 1 - fw.age / 1.6);
+      if (fw.age >= 1.6) {
+        scene.remove(fw.points);
+        fireworks.splice(i, 1);
+      }
+    }
+
+    // Dynamic Camera Follow
+    if (camera && carGroup) {
+      const targetFov = 56 + Math.max(0, (STATE.speed - 100) / 260) * 18;
+      camera.fov += (targetFov - camera.fov) * dt * 4;
+      camera.updateProjectionMatrix();
+
+      if (STATE.cameraMode === 0) {
+        camera.position.x += (carGroup.position.x * 0.72 - camera.position.x) * dt * 6;
+        camera.position.y += (3.15 - camera.position.y) * dt * 5;
+        camera.position.z += (10.4 - camera.position.z) * dt * 5;
+        camera.lookAt(carGroup.position.x * 0.55, 1.35, -6);
+      } else if (STATE.cameraMode === 1) {
+        camera.position.x += (carGroup.position.x * 0.5 - camera.position.x) * dt * 4;
+        camera.position.y += (5.2 - camera.position.y) * dt * 4;
+        camera.position.z += (13.2 - camera.position.z) * dt * 4;
+        camera.lookAt(carGroup.position.x * 0.3, 1.5, -12);
+      } else {
+        camera.position.set(carGroup.position.x, 1.65, 2.2);
+        camera.lookAt(carGroup.position.x, 1.4, -35);
+      }
+    }
+
+    if (skyHologramGroup && skyHoloRing1 && skyHoloRing2) {
+      skyHologramGroup.position.y = Math.sin(now * 0.0022) * 0.65;
+      skyHologramGroup.rotation.y = Math.sin(now * 0.0012) * 0.08;
+      skyHoloRing1.rotation.z = now * 0.0015;
+      skyHoloRing1.rotation.x = Math.sin(now * 0.001) * 0.45;
+      skyHoloRing2.rotation.z = -now * 0.0012;
+      skyHoloRing2.rotation.y = Math.cos(now * 0.001) * 0.45;
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  // --- F1 Speedometer & RPM Shift LEDs Update ---
+  function updateSpeedometerUI(speedVal) {
+    const rounded = Math.round(speedVal);
+    document.getElementById('hud-speed').textContent = rounded;
+
+    let gear = '1';
+    if (rounded < 10) gear = 'N';
+    else if (rounded < 75) gear = '1';
+    else if (rounded < 125) gear = '2';
+    else if (rounded < 175) gear = '3';
+    else if (rounded < 225) gear = '4';
+    else if (rounded < 275) gear = '5';
+    else if (rounded < 325) gear = '6';
+    else if (rounded < 355) gear = '7';
+    else gear = '8';
+    document.getElementById('hud-gear').textContent = gear;
+
+    const drsLamp = document.getElementById('hud-drs-lamp');
+    if (drsLamp) {
+      drsLamp.classList.toggle('active', STATE.drsActive || STATE.nitroTimer > 0);
+    }
+
+    const pct = Math.min(1, Math.max(0, rounded / 380));
+    const dash = Math.round(pct * 430);
+    const arc = document.getElementById('gauge-arc');
+    if (arc) arc.style.strokeDasharray = `${dash} 580`;
+
+    // F1 Steering Wheel RPM Shift LEDs
+    const leds = document.querySelectorAll('#rpm-leds-strip .rpm-led');
+    const activeLedCount = Math.min(leds.length, Math.ceil(((rounded % 65) / 65) * leds.length));
+    leds.forEach((led, idx) => {
+      led.classList.toggle('lit', idx < activeLedCount || STATE.nitroTimer > 0);
+    });
+  }
+
+  // --- Tactical ERS Skills UI & Handlers ---
+  function updateTacticalSkillsUI() {
+    document.getElementById('ers-pct-label').textContent = `${Math.round(STATE.ersEnergy)}%`;
+    document.getElementById('ers-bar-fill').style.width = `${Math.round(STATE.ersEnergy)}%`;
+
+    const btnRadio = document.getElementById('skill-btn-radio');
+    const btnSlomo = document.getElementById('skill-btn-slomo');
+    const btnShield = document.getElementById('skill-btn-shield');
+    const btnDrs = document.getElementById('skill-btn-drs');
+
+    document.getElementById('sk-count-radio').textContent = `${STATE.usesRadio5050}×`;
+    document.getElementById('sk-count-slomo').textContent = `${STATE.usesSloMo}×`;
+    document.getElementById('sk-count-shield').textContent = STATE.shieldActive ? 'نشط' : `${STATE.usesShield}×`;
+    document.getElementById('sk-count-drs').textContent = STATE.drsActive ? '2X نشط!' : (STATE.ersEnergy >= 40 ? 'جاهز' : 'اشحن');
+
+    btnRadio.disabled = STATE.usesRadio5050 <= 0 || STATE.questionAnswered;
+    btnSlomo.disabled = STATE.usesSloMo <= 0 || STATE.questionAnswered || STATE.slomoActive;
+    btnShield.disabled = (STATE.usesShield <= 0 && !STATE.shieldActive) || STATE.questionAnswered;
+    btnShield.classList.toggle('active-skill', STATE.shieldActive);
+
+    btnDrs.disabled = (STATE.ersEnergy < 40 && !STATE.drsActive) || STATE.questionAnswered;
+    btnDrs.classList.toggle('active-skill', STATE.drsActive);
+  }
+
+  // Skill 1: Race Engineer Radio 50/50 + Tactical Scientific Hint (Key: F)
+  function activateEngineerRadio5050() {
+    if (!STATE.raceActive || STATE.questionAnswered || STATE.usesRadio5050 <= 0) return;
+    const q = STATE.questions[STATE.currentQIndex];
+    if (!q) return;
+
+    const buttons = Array.from(document.querySelectorAll('#q-options-grid .option-btn'));
+    const wrongButtons = buttons.filter((b, idx) => idx !== q.correct && !b.classList.contains('eliminated-5050'));
+    if (wrongButtons.length < 2) return;
+
+    STATE.usesRadio5050 -= 1;
+    audio.playSkillActivateTone(520, 1040);
+
+    // Eliminate 2 wrong options
+    wrongButtons.sort(() => Math.random() - 0.5);
+    wrongButtons.slice(0, 2).forEach((btn) => {
+      btn.classList.add('eliminated-5050');
+      btn.disabled = true;
+    });
+
+    // Show Race Engineer Hint Banner & Speak it!
+    const banner = document.getElementById('engineer-radio-banner');
+    const textEl = document.getElementById('engineer-radio-text');
+    if (banner && textEl) {
+      textEl.textContent = q.engineerHint || 'راديو المهندس: تم استبعاد خيارين خاطئين، ركز في الخيارين المتبقيين!';
+      banner.classList.remove('hidden');
+    }
+    audio.speakArabicCommentator(q.engineerHint);
+    triggerHorizonSkillToast('🎧 راديو المهندس 50/50', 25);
+    updateTacticalSkillsUI();
+  }
+
+  // Skill 2: Time Dilation Slo-Mo (+12 Seconds & Freeze effect, Key: G)
+  function activateTimeDilationSloMo() {
+    if (!STATE.raceActive || STATE.questionAnswered || STATE.usesSloMo <= 0 || STATE.slomoActive) return;
+    STATE.usesSloMo -= 1;
+    STATE.slomoActive = true;
+    STATE.timeLeft += 12;
+    audio.playSkillActivateTone(780, 340);
+
+    const overlay = document.getElementById('slomo-overlay');
+    if (overlay) {
+      overlay.classList.add('active');
+      setTimeout(() => overlay.classList.remove('active'), 1600);
+    }
+    updateTimerUI();
+    triggerHorizonSkillToast('❄️ تبطيء الزمن +12 ثانية', 30);
+    updateTacticalSkillsUI();
+  }
+
+  // Skill 3: Titanium Shield (Protects Speed & Streak from wrong answer, Key: R)
+  function activateTitaniumShield() {
+    if (!STATE.raceActive || STATE.questionAnswered || STATE.usesShield <= 0 || STATE.shieldActive) return;
+    STATE.usesShield -= 1;
+    STATE.shieldActive = true;
+    audio.playSkillActivateTone(400, 920);
+    document.getElementById('question-cockpit').classList.add('shield-active-glow');
+    triggerHorizonSkillToast('🛡️ درع التيتانيوم مفعل', 40);
+    updateTacticalSkillsUI();
+  }
+
+  // Skill 4: DRS Overdrive 2X Points & Wing Open (Key: X)
+  function activateDrsOverdrive() {
+    if (!STATE.raceActive || STATE.questionAnswered || STATE.drsActive || STATE.ersEnergy < 40) return;
+    STATE.ersEnergy = Math.max(0, STATE.ersEnergy - 40);
+    STATE.drsActive = true;
+    STATE.targetSpeed = Math.min(385, STATE.targetSpeed + 28);
+    STATE.nitroTimer = Math.max(STATE.nitroTimer, 2.0);
+    audio.playSkillActivateTone(480, 1280);
+
+    const drsOverlay = document.getElementById('hyper-drs-overlay');
+    if (drsOverlay) {
+      drsOverlay.classList.add('active');
+      setTimeout(() => drsOverlay.classList.remove('active'), 1200);
+    }
+    emitUnderfloorSparks(STATE.currentCarX);
+    triggerHorizonSkillToast('🔥 جناح DRS مفتوح (2X نقاط)', 50);
+    updateTacticalSkillsUI();
+  }
+
+  // --- Start Race Flow ---
+  function startNewRace(customQuestionsPool = null) {
+    audio.init();
+    const nameInput = document.getElementById('driver-name-input').value.trim();
+    const numInput = document.getElementById('driver-num-input').value.trim();
+    STATE.driverName = nameInput || 'بطل المعارف';
+    STATE.driverNumber = numInput || '10';
+    STATE.inGarageShowroom = false;
+
+    const modeVal = document.getElementById('race-mode-select').value;
+    let pool = customQuestionsPool ? [...customQuestionsPool] : [...window.PRO_QUIZ_QUESTIONS];
+
+    if (!customQuestionsPool && modeVal === 'short-25') {
+      pool.sort(() => Math.random() - 0.5);
+      pool = pool.slice(0, 10);
+      STATE.timePerQuestion = 25;
+    } else if (modeVal === 'all-15') {
+      STATE.timePerQuestion = 15;
+    } else {
+      STATE.timePerQuestion = 25;
+    }
+
+    STATE.questions = pool;
+    STATE.missedQuestions = [];
+    STATE.currentQIndex = 0;
+    STATE.score = 0;
+    STATE.streak = 0;
+    STATE.correctCount = 0;
+    STATE.speed = 70;
+    STATE.targetSpeed = 140;
+    STATE.topSpeed = 140;
+    STATE.distanceProgress = 0;
+    STATE.raceActive = true;
+    STATE.isPaused = false;
+    STATE.ersEnergy = 60;
+    STATE.usesRadio5050 = 2;
+    STATE.usesSloMo = 2;
+    STATE.usesShield = 2;
+    STATE.shieldActive = false;
+    STATE.drsActive = false;
+    racePosition = 12;
+    currentStageIndex = -1;
+    finishArchGroup.visible = false;
+
+    buildPlayerSupercar();
+
+    const pauseBtn = document.getElementById('btn-pause-toggle');
+    if (pauseBtn) {
+      pauseBtn.textContent = '⏸️';
+      pauseBtn.classList.remove('is-paused');
+    }
+
+    document.getElementById('hud-driver-name').textContent = `👨‍🎓 ${STATE.driverName} #${STATE.driverNumber}`;
+    document.getElementById('start-modal').classList.add('hidden');
+    document.getElementById('finish-modal').classList.add('hidden');
+    document.getElementById('hud-layer').classList.remove('hidden');
+
+    if (window.__TELEMETRY_ENGINE__) {
+      window.__TELEMETRY_ENGINE__.updateSession({
+        studentName: `${STATE.driverName} (#${STATE.driverNumber})`,
+        status: '🏎️ بدأ السباق (PRO V2)',
+        carModel: STATE.carModel.toUpperCase()
+      });
+    }
+
+    updateHUDStats();
+    updateTacticalSkillsUI();
+    renderCurrentQuestion();
+  }
+
+  function updateHUDStats() {
+    const total = STATE.questions.length;
+    const currentNum = Math.min(STATE.currentQIndex + 1, total);
+    document.getElementById('hud-question-counter').textContent = `اللفة ${currentNum} / ${total}`;
+    document.getElementById('hud-score').textContent = STATE.score.toLocaleString('en-US');
+    document.getElementById('hud-streak').textContent = `🔥 ${STATE.streak}`;
+
+    const pct = Math.min(100, Math.round(STATE.distanceProgress));
+    document.getElementById('hud-distance-text').textContent = `${pct}%`;
+    document.getElementById('track-bar-fill').style.width = `${pct}%`;
+    document.getElementById('track-car-marker').style.right = `${pct}%`;
+
+    // Live Mini Radar Update
+    const radarDot = document.getElementById('radar-player-dot');
+    if (radarDot) radarDot.style.right = `${pct}%`;
+
+    // Driver XP Rank Progression
+    const rankEl = document.getElementById('hud-driver-rank-badge');
+    if (rankEl) {
+      let rankTitle = 'سائق مبتدئ ⭐';
+      if (STATE.score >= 5500) rankTitle = 'أسطورة الفورمولا 👑💎';
+      else if (STATE.score >= 3500) rankTitle = 'كابتن الحلبة 🏆';
+      else if (STATE.score >= 1800) rankTitle = 'متسابق محترف 🔥';
+      else if (STATE.score >= 700) rankTitle = 'سائق متقدم ⚡';
+      rankEl.textContent = `الرتبة: ${rankTitle}`;
+    }
+
+    const posEl = document.getElementById('hud-position-badge');
+    if (posEl) {
+      posEl.textContent = racePosition === 1 ? '🥇 P1 / 12 (المتصدر!)' : `🏁 P${racePosition} / 12`;
+    }
+  }
+
+  function renderCurrentQuestion() {
+    clearInterval(STATE.timerInterval);
+    STATE.questionAnswered = false;
+    STATE.slomoActive = false;
+    STATE.keyboardFocusIndex = 0;
+
+    const q = STATE.questions[STATE.currentQIndex];
+    if (!q) {
+      finishRace();
+      return;
+    }
+
+    applyWorldStageBiome(STATE.currentQIndex);
+
+    const isBossQuestion = (STATE.currentQIndex + 1) % 5 === 0;
+    const cockpitEl = document.getElementById('question-cockpit');
+    if (cockpitEl) {
+      cockpitEl.classList.toggle('boss-question-glow', isBossQuestion);
+      cockpitEl.classList.toggle('shield-active-glow', STATE.shieldActive);
+    }
+
+    if (STATE.currentQIndex >= STATE.questions.length - 2) {
+      finishArchGroup.visible = true;
+      finishArchGroup.position.z = -180;
+    }
+
+    document.getElementById('q-system-badge').textContent = q.systemTag || '🔬 علوم العاشر';
+    document.getElementById('q-code-badge').textContent = isBossQuestion ? `⚡ بونص 2X | ${q.code}` : q.code;
+    document.getElementById('q-text').textContent = isBossQuestion
+      ? `🔥 [تحدي السرعة القصوى 2X] س${STATE.currentQIndex + 1}: ${q.question}`
+      : `س${STATE.currentQIndex + 1}: ${q.question}`;
+
+    document.getElementById('q-feedback-panel').classList.add('hidden');
+    document.getElementById('engineer-radio-banner').classList.add('hidden');
+    document.getElementById('btn-pitstop-recover').classList.add('hidden');
+
+    const grid = document.getElementById('q-options-grid');
+    grid.innerHTML = '';
+
+    q.options.forEach((optText, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'option-btn' + (idx === 0 ? ' keyboard-focus' : '');
+      btn.dataset.index = idx;
+      btn.innerHTML = `
+        <span class="option-key-badge">${idx + 1}</span>
+        <span class="option-label-text">${optText}</span>
+      `;
+      btn.addEventListener('click', () => handleAnswerSelection(idx));
+      grid.appendChild(btn);
+    });
+
+    STATE.timeLeft = STATE.timePerQuestion;
+    updateTimerUI();
+    updateTacticalSkillsUI();
+
+    STATE.timerInterval = setInterval(() => {
+      if (STATE.questionAnswered || !STATE.raceActive || STATE.isPaused) return;
+      STATE.timeLeft -= 1;
+      updateTimerUI();
+      if (STATE.timeLeft <= 0) {
+        clearInterval(STATE.timerInterval);
+        handleAnswerSelection(-1);
+      }
+    }, 1000);
+  }
+
+  function updateTimerUI() {
+    const secEl = document.getElementById('q-timer-seconds');
+    const fillEl = document.getElementById('q-timer-fill');
+    const container = document.getElementById('timer-pill-box');
+
+    secEl.textContent = STATE.isPaused ? `⏸️ ${STATE.timeLeft}s` : `${STATE.timeLeft}s`;
+    const ratio = Math.max(0, Math.min(100, (STATE.timeLeft / STATE.timePerQuestion) * 100));
+    fillEl.style.width = `${ratio}%`;
+
+    if (STATE.timeLeft <= 5) container.classList.add('danger');
+    else container.classList.remove('danger');
+  }
+
+  function togglePauseRace() {
+    if (!STATE.raceActive) return;
+    STATE.isPaused = !STATE.isPaused;
+    const pauseBtn = document.getElementById('btn-pause-toggle');
+    const secEl = document.getElementById('q-timer-seconds');
+
+    if (STATE.isPaused) {
+      if (pauseBtn) {
+        pauseBtn.textContent = '▶️';
+        pauseBtn.classList.add('is-paused');
+      }
+      if (secEl) secEl.textContent = `⏸️ ${STATE.timeLeft}s`;
+      if (audio.engineGain && audio.ctx) {
+        audio.engineGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.05);
+      }
+    } else {
+      if (pauseBtn) {
+        pauseBtn.textContent = '⏸️';
+        pauseBtn.classList.remove('is-paused');
+      }
+      if (secEl) secEl.textContent = `${STATE.timeLeft}s`;
+      audio.updateEnginePitch(STATE.speed);
+    }
+  }
+
+  // --- Handle Answer Selection ---
+  function handleAnswerSelection(selectedIndex) {
+    if (STATE.questionAnswered) return;
+    STATE.questionAnswered = true;
+    clearInterval(STATE.timerInterval);
+
+    const q = STATE.questions[STATE.currentQIndex];
+    const isCorrect = selectedIndex === q.correct;
+    const buttons = document.querySelectorAll('#q-options-grid .option-btn');
+
+    buttons.forEach((btn, idx) => {
+      btn.disabled = true;
+      if (idx === q.correct) btn.classList.add('correct');
+      else if (idx === selectedIndex && !isCorrect) btn.classList.add('wrong');
+    });
+
+    const feedbackPanel = document.getElementById('q-feedback-panel');
+    const statusTitle = document.getElementById('feedback-status-title');
+    const speedDelta = document.getElementById('feedback-speed-delta');
+    const explanationEl = document.getElementById('feedback-explanation');
+    const crowdStatus = document.getElementById('hud-crowd-status');
+    const pitStopBtn = document.getElementById('btn-pitstop-recover');
+
+    const totalQuestions = STATE.questions.length;
+    const stepProgress = 100 / totalQuestions;
+
+    if (isCorrect) {
+      const isBossQuestion = (STATE.currentQIndex + 1) % 5 === 0;
+      const mult = (isBossQuestion ? 2 : 1) * (STATE.drsActive ? 2 : 1);
+
+      STATE.streak += 1;
+      STATE.correctCount += 1;
+      STATE.ersEnergy = Math.min(100, STATE.ersEnergy + 25);
+
+      const timeBonus = STATE.timeLeft * 10;
+      const streakBonus = Math.min(STATE.streak * 40, 300);
+      const earned = (150 + timeBonus + streakBonus) * mult;
+      STATE.score += earned;
+
+      STATE.targetSpeed = Math.min(380, STATE.targetSpeed + (STATE.drsActive ? 46 : 34));
+      STATE.nitroTimer = 2.6;
+      STATE.celebrationTimer = 3.8;
+      STATE.distanceProgress = Math.min(100, STATE.distanceProgress + stepProgress);
+      racePosition = Math.max(1, racePosition - 1);
+
+      const lanes = [-4.2, 0, 4.2];
+      STATE.laneX = lanes[(STATE.currentQIndex + 1) % lanes.length];
+
+      audio.playNitroAndCheer();
+      spawnCelebrationFireworks();
+      spawnStadiumCheerBanners();
+      emitUnderfloorSparks(STATE.currentCarX);
+      triggerHorizonSkillToast(STATE.drsActive ? '🔥 DRS HYPER ANSWER' : '✅ APEX PERFECT ANSWER', earned);
+
+      const nitroOverlay = document.getElementById('nitro-overlay');
+      nitroOverlay.classList.add('active');
+      setTimeout(() => nitroOverlay.classList.remove('active'), 1100);
+
+      statusTitle.textContent = `✅ إجابة صحيحة مذهلة! (+${earned} نقطة)`;
+      statusTitle.style.color = '#34d399';
+      speedDelta.textContent = STATE.drsActive ? '🔥 تيربو DRS +46 KM/H' : '🚀 تيربو نيترو +34 KM/H';
+      speedDelta.style.background = 'rgba(16, 185, 129, 0.25)';
+      speedDelta.style.color = '#6ee7b7';
+      crowdStatus.textContent = '🎊 الجمهور يهتف ويحتفل بالألعاب النارية!';
+      crowdStatus.style.color = '#fbbf24';
+    } else {
+      // Track missed question for Smart Diagnostic Review at the end!
+      if (!STATE.missedQuestions.some((mq) => mq.id === q.id)) {
+        STATE.missedQuestions.push(q);
+      }
+
+      if (STATE.shieldActive) {
+        // Titanium Shield Absorbs Penalty!
+        STATE.shieldActive = false;
+        document.getElementById('question-cockpit').classList.remove('shield-active-glow');
+        STATE.distanceProgress = Math.min(100, STATE.distanceProgress + stepProgress * 0.85);
+        audio.playSkillActivateTone(600, 900);
+        triggerHorizonSkillToast('🛡️ درع التيتانيوم حمى سرعتك!', 50);
+
+        statusTitle.textContent = '🛡️ إجابة خاطئة — لكن درع التيتانيوم حمى سرعتك وسلسلتك!';
+        statusTitle.style.color = '#38bdf8';
+        speedDelta.textContent = '🛡️ السرعة محمية 0 KM/H';
+        speedDelta.style.background = 'rgba(56, 189, 248, 0.25)';
+        speedDelta.style.color = '#bae6fd';
+      } else {
+        STATE.streak = 0;
+        STATE.targetSpeed = Math.max(75, STATE.targetSpeed - 38);
+        STATE.distanceProgress = Math.min(100, STATE.distanceProgress + stepProgress * 0.65);
+        racePosition = Math.min(12, racePosition + 1);
+
+        audio.playBrakeBuzz();
+        const dmgOverlay = document.getElementById('damage-overlay');
+        dmgOverlay.classList.add('active');
+        setTimeout(() => dmgOverlay.classList.remove('active'), 850);
+
+        statusTitle.textContent = selectedIndex === -1
+          ? '⏰ انتهى وقت السؤال! تراجعت السرعة'
+          : '❌ إجابة غير صحيحة! انخفضت السرعة';
+        statusTitle.style.color = '#fb7185';
+        speedDelta.textContent = '⚠️ تباطؤ -38 KM/H';
+        speedDelta.style.background = 'rgba(239, 68, 68, 0.25)';
+        speedDelta.style.color = '#fca5a5';
+        crowdStatus.textContent = '😮 ادخل محطة الصيانة (Pit Stop) لاستعادة سرعتك!';
+        crowdStatus.style.color = '#94a3b8';
+
+        // Offer Pit Stop Quick Recovery Button!
+        pitStopBtn.classList.remove('hidden');
+      }
+    }
+
+    STATE.drsActive = false;
+    explanationEl.textContent = `💡 التفسير العلمي: ${q.explanation}`;
+    feedbackPanel.classList.remove('hidden');
+    updateHUDStats();
+    updateTacticalSkillsUI();
+  }
+
+  // Pit Stop Quick Repair Handler (Recovers lost speed & awards +50 study points!)
+  function handlePitStopRecovery() {
+    const pitStopBtn = document.getElementById('btn-pitstop-recover');
+    if (pitStopBtn) pitStopBtn.classList.add('hidden');
+    STATE.targetSpeed = Math.min(350, STATE.targetSpeed + 32);
+    STATE.score += 50;
+    STATE.ersEnergy = Math.min(100, STATE.ersEnergy + 15);
+    audio.playSkillActivateTone(440, 880);
+    triggerHorizonSkillToast('🔧 صيانة سريعة PIT STOP RECOVERY', 50);
+    updateHUDStats();
+    updateTacticalSkillsUI();
+  }
+
+  function advanceToNextQuestion() {
+    if (!STATE.questionAnswered) return;
+    STATE.currentQIndex += 1;
+    if (STATE.currentQIndex >= STATE.questions.length) {
+      finishRace();
+    } else {
+      renderCurrentQuestion();
+      updateHUDStats();
+    }
+  }
+
+  // --- Finish Line Celebration & Smart Diagnostic Review ---
+  function finishRace() {
+    clearInterval(STATE.timerInterval);
+    STATE.raceActive = false;
+    STATE.inGarageShowroom = true;
+    STATE.distanceProgress = 100;
+    STATE.celebrationTimer = 8.0;
+    finishArchGroup.visible = true;
+    finishArchGroup.position.z = -14;
+
+    updateHUDStats();
+    spawnCelebrationFireworks();
+    audio.playNitroAndCheer('مبروك الوصول لخط النهاية يا بطل المعارف!');
+
+    const total = STATE.questions.length;
+    const accuracyPct = Math.round((STATE.correctCount / total) * 100);
+
+    let prizeTitle = 'كأس البطولة البرونزي 🥉';
+    let trophyEmoji = '🥉';
+    let rankHeading = 'أنهيت السباق بنجاح!';
+
+    if (accuracyPct >= 90) {
+      prizeTitle = 'كأس الفورمولا الماسي HORIZON PRO 💎🏆';
+      trophyEmoji = '🏆';
+      rankHeading = 'أسطورة مضمار العلوم! فوز ساحق بالمركز الأول!';
+    } else if (accuracyPct >= 75) {
+      prizeTitle = 'الكأس الذهبي لسباق العلوم 🥇';
+      trophyEmoji = '🥇';
+      rankHeading = 'أداء بطولي رائع على المضمار!';
+    } else if (accuracyPct >= 55) {
+      prizeTitle = 'الكأس الفضي للسرعة والمعرفة 🥈';
+      trophyEmoji = '🥈';
+      rankHeading = 'سباق جيد جداً! راجع التقرير الذكي لتحطيم رقمك!';
+    }
+
+    document.getElementById('finish-trophy-icon').textContent = trophyEmoji;
+    document.getElementById('finish-rank-title').textContent = rankHeading;
+    document.getElementById('finish-prize-subtitle').textContent = `الجائزة المستحقة: ${prizeTitle}`;
+    document.getElementById('finish-driver-name').textContent = `${STATE.driverName} (#${STATE.driverNumber})`;
+    document.getElementById('finish-score').textContent = STATE.score.toLocaleString('en-US');
+    document.getElementById('finish-accuracy').textContent = `${STATE.correctCount} / ${total} (${accuracyPct}%)`;
+    document.getElementById('finish-top-speed').textContent = `${STATE.topSpeed} KM/H`;
+
+    // Populate Smart Diagnostic Review for any missed questions
+    const reviewContainer = document.getElementById('smart-review-container');
+    const reviewList = document.getElementById('smart-review-list');
+    const retryMissedBtn = document.getElementById('btn-retry-missed');
+
+    if (STATE.missedQuestions.length > 0) {
+      reviewContainer.classList.remove('hidden');
+      retryMissedBtn.classList.remove('hidden');
+      reviewList.innerHTML = '';
+      STATE.missedQuestions.forEach((mq) => {
+        const div = document.createElement('div');
+        div.className = 'review-item';
+        div.innerHTML = `
+          <strong>❓ ${mq.question}</strong>
+          <span>✅ الإجابة الصحيحة: ${mq.options[mq.correct]} — (${mq.explanation})</span>
+        `;
+        reviewList.appendChild(div);
+      });
+    } else {
+      reviewContainer.classList.add('hidden');
+      retryMissedBtn.classList.add('hidden');
+    }
+
+    saveScoreToLeaderboard({
+      name: `${STATE.driverName} #${STATE.driverNumber}`,
+      score: STATE.score,
+      accuracy: `${accuracyPct}%`,
+      topSpeed: `${STATE.topSpeed} KM/H`,
+      prize: prizeTitle
+    });
+
+    if (window.__TELEMETRY_ENGINE__) {
+      window.__TELEMETRY_ENGINE__.updateSession({
+        studentName: `${STATE.driverName} (#${STATE.driverNumber})`,
+        status: '🏁 أنهى السباق (PRO V2)',
+        score: STATE.score,
+        accuracy: `${STATE.correctCount}/${total} (${accuracyPct}%)`,
+        topSpeed: `${STATE.topSpeed} KM/H`
+      });
+    }
+
+    document.getElementById('hud-layer').classList.add('hidden');
+    document.getElementById('finish-modal').classList.remove('hidden');
+  }
+
+  // --- Leaderboard ---
+  const LB_STORAGE_KEY = 'ALMAAREF_SCIENCE_RACE_PRO_V2_LB';
+
+  function getLeaderboardData() {
+    try {
+      const raw = localStorage.getItem(LB_STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return [
+      { name: 'راشد الكتبي #1 - عاشر 1', score: 9450, accuracy: '100%', topSpeed: '380 KM/H', prize: 'كأس الفورمولا الماسي 💎' },
+      { name: 'زايد المنصوري #7 - عاشر 2', score: 7820, accuracy: '91%', topSpeed: '365 KM/H', prize: 'كأس الفورمولا الماسي 💎' },
+      { name: 'حمدان الشامسي #10 - عاشر 1', score: 6290, accuracy: '83%', topSpeed: '345 KM/H', prize: 'الكأس الذهبي 🥇' }
+    ];
+  }
+
+  function saveScoreToLeaderboard(entry) {
+    const list = getLeaderboardData();
+    list.push(entry);
+    list.sort((a, b) => b.score - a.score);
+    try {
+      localStorage.setItem(LB_STORAGE_KEY, JSON.stringify(list.slice(0, 15)));
+    } catch (e) {}
+  }
+
+  function renderLeaderboardModal() {
+    const tbody = document.getElementById('leaderboard-tbody');
+    const list = getLeaderboardData();
+    tbody.innerHTML = '';
+    list.forEach((item, idx) => {
+      const rankBadge = idx === 0 ? '🥇 1' : idx === 1 ? '🥈 2' : idx === 2 ? '🥉 3' : `${idx + 1}`;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${rankBadge}</td>
+        <td>${item.name}</td>
+        <td>${Number(item.score).toLocaleString('en-US')}</td>
+        <td>${item.accuracy}</td>
+        <td>${item.topSpeed}</td>
+        <td>${item.prize}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+    document.getElementById('leaderboard-modal').classList.remove('hidden');
+  }
+
+  // --- Full Laptop Keyboard Controls ---
+  function setupKeyboardControls() {
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+        if (e.key === 'Enter' && !document.getElementById('start-modal').classList.contains('hidden')) {
+          e.preventDefault();
+          startNewRace();
+        }
+        return;
+      }
+
+      const key = e.key;
+
+      if (key === 'c' || key === 'C' || key === 'ؤ') {
+        STATE.cameraMode = (STATE.cameraMode + 1) % 3;
+        return;
+      }
+      if (key === 'h' || key === 'H') {
+        document.getElementById('hud-layer').classList.toggle('hud-minimized');
+        return;
+      }
+      if (key === 'm' || key === 'M' || key === 'ة') {
+        if (rainParticles) rainParticles.visible = !rainParticles.visible;
+        return;
+      }
+
+      if (!document.getElementById('start-modal').classList.contains('hidden')) {
+        if (key === 'Enter') {
+          e.preventDefault();
+          startNewRace();
+        }
+        return;
+      }
+
+      if (!STATE.raceActive) return;
+
+      if (key === 'p' || key === 'P' || key === 'ح' || key === 'Escape') {
+        e.preventDefault();
+        togglePauseRace();
+        return;
+      }
+
+      if (STATE.isPaused) {
+        if (key === 'Enter' || key === ' ') {
+          e.preventDefault();
+          togglePauseRace();
+        }
+        return;
+      }
+
+      // Drift & Lane Switching (Left/Right Arrows or A/D)
+      if (key === 'ArrowLeft' || key === 'a' || key === 'A' || key === 'ش') {
+        const oldLane = STATE.laneX;
+        STATE.laneX = Math.max(-4.2, STATE.laneX - 4.2);
+        if (STATE.laneX !== oldLane) {
+          audio.playDriftScreech();
+          emitUnderfloorSparks(STATE.currentCarX);
+          STATE.score += 25;
+          document.getElementById('hud-score').textContent = STATE.score.toLocaleString('en-US');
+          triggerHorizonSkillToast('💨 دريفت احترافي DRIFT', 25);
+        }
+        return;
+      } else if (key === 'ArrowRight' || key === 'd' || key === 'D' || key === 'ي') {
+        const oldLane = STATE.laneX;
+        STATE.laneX = Math.min(4.2, STATE.laneX + 4.2);
+        if (STATE.laneX !== oldLane) {
+          audio.playDriftScreech();
+          emitUnderfloorSparks(STATE.currentCarX);
+          STATE.score += 25;
+          document.getElementById('hud-score').textContent = STATE.score.toLocaleString('en-US');
+          triggerHorizonSkillToast('💨 دريفت احترافي DRIFT', 25);
+        }
+        return;
+      }
+
+      // Tactical Power-Up Shortcuts (F = 50/50 Radio, G = Slo-Mo, R = Shield, X = DRS)
+      if (key === 'f' || key === 'F' || key === 'ب') {
+        activateEngineerRadio5050();
+        return;
+      }
+      if (key === 'g' || key === 'G' || key === 'ل') {
+        activateTimeDilationSloMo();
+        return;
+      }
+      if (key === 'r' || key === 'R' || key === 'ق') {
+        activateTitaniumShield();
+        return;
+      }
+      if (key === 'x' || key === 'X' || key === 'ء') {
+        activateDrsOverdrive();
+        return;
+      }
+
+      if (STATE.questionAnswered) {
+        if (key === 'Enter' || key === ' ') {
+          e.preventDefault();
+          advanceToNextQuestion();
+        }
+        return;
+      }
+
+      if (key === '1' || key === 'أ') handleAnswerSelection(0);
+      else if (key === '2') handleAnswerSelection(1);
+      else if (key === '3' || key === 'ج') handleAnswerSelection(2);
+      else if (key === '4' || key === 'د') handleAnswerSelection(3);
+      else if (key === 'ArrowUp' || key === 'w' || key === 'W') {
+        e.preventDefault();
+        updateKeyboardOptionFocus((STATE.keyboardFocusIndex + 3) % 4);
+      } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
+        e.preventDefault();
+        updateKeyboardOptionFocus((STATE.keyboardFocusIndex + 1) % 4);
+      } else if (key === 'Enter' || key === ' ') {
+        e.preventDefault();
+        handleAnswerSelection(STATE.keyboardFocusIndex);
+      }
+    });
+  }
+
+  function updateKeyboardOptionFocus(newIndex) {
+    STATE.keyboardFocusIndex = newIndex;
+    const buttons = document.querySelectorAll('#q-options-grid .option-btn');
+    buttons.forEach((btn, idx) => {
+      btn.classList.toggle('keyboard-focus', idx === newIndex);
+    });
+  }
+
+  function initUIEvents() {
+    document.getElementById('btn-start-race').addEventListener('click', () => startNewRace(null));
+    document.getElementById('btn-next-question').addEventListener('click', advanceToNextQuestion);
+    document.getElementById('btn-pitstop-recover').addEventListener('click', handlePitStopRecovery);
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      STATE.inGarageShowroom = true;
+      document.getElementById('finish-modal').classList.add('hidden');
+      document.getElementById('start-modal').classList.remove('hidden');
+    });
+
+    // Retry ONLY missed questions button!
+    document.getElementById('btn-retry-missed').addEventListener('click', () => {
+      if (STATE.missedQuestions.length > 0) {
+        startNewRace([...STATE.missedQuestions]);
+      }
+    });
+
+    // Tactical Skill Buttons
+    document.getElementById('skill-btn-radio').addEventListener('click', activateEngineerRadio5050);
+    document.getElementById('skill-btn-slomo').addEventListener('click', activateTimeDilationSloMo);
+    document.getElementById('skill-btn-shield').addEventListener('click', activateTitaniumShield);
+    document.getElementById('skill-btn-drs').addEventListener('click', activateDrsOverdrive);
+
+    // Garage Color Swatches
+    document.querySelectorAll('#car-color-swatches .color-swatch').forEach((swatch) => {
+      swatch.addEventListener('click', () => {
+        document.querySelectorAll('#car-color-swatches .color-swatch').forEach((s) => s.classList.remove('active'));
+        swatch.classList.add('active');
+        STATE.carColor = swatch.dataset.color;
+        if (carBodyMaterial) {
+          carBodyMaterial.color.set(STATE.carColor);
+          carBodyMaterial.emissive.set(STATE.carColor);
+        }
+      });
+    });
+
+    // Garage Car Model Selector + Dynamic Spec Bars
+    const modelSelect = document.getElementById('car-model-select');
+    if (modelSelect) {
+      modelSelect.addEventListener('change', (e) => {
+        STATE.carModel = e.target.value;
+        buildPlayerSupercar();
+        const specs = {
+          f1:    { spd: '97%', acc: '98%', hnd: '96%' },
+          gt3:   { spd: '93%', acc: '92%', hnd: '95%' },
+          hyper: { spd: '99%', acc: '97%', hnd: '94%' }
+        }[STATE.carModel] || { spd: '96%', acc: '95%', hnd: '95%' };
+        document.getElementById('spec-bar-speed').style.width = specs.spd;
+        document.getElementById('spec-bar-accel').style.width = specs.acc;
+        document.getElementById('spec-bar-hand').style.width = specs.hnd;
+      });
+    }
+
+    // Driver Number Live Update in Garage
+    const numInput = document.getElementById('driver-num-input');
+    if (numInput) {
+      numInput.addEventListener('input', (e) => {
+        STATE.driverNumber = e.target.value.trim() || '10';
+        buildPlayerSupercar();
+      });
+    }
+
+    document.getElementById('btn-hud-toggle').addEventListener('click', () => {
+      document.getElementById('hud-layer').classList.toggle('hud-minimized');
+    });
+    document.getElementById('btn-pause-toggle').addEventListener('click', togglePauseRace);
+    document.getElementById('btn-weather-toggle').addEventListener('click', () => {
+      if (rainParticles) rainParticles.visible = !rainParticles.visible;
+    });
+    document.getElementById('btn-sound-toggle').addEventListener('click', (e) => {
+      const muted = audio.toggleMute();
+      e.currentTarget.textContent = muted ? '🔇' : '🔊';
+    });
+    document.getElementById('btn-camera-toggle').addEventListener('click', () => {
+      STATE.cameraMode = (STATE.cameraMode + 1) % 3;
+    });
+
+    document.getElementById('btn-leaderboard-open').addEventListener('click', renderLeaderboardModal);
+    document.getElementById('btn-view-leaderboard-start').addEventListener('click', renderLeaderboardModal);
+    document.getElementById('btn-open-leaderboard-finish').addEventListener('click', renderLeaderboardModal);
+    document.getElementById('btn-close-leaderboard').addEventListener('click', () => {
+      document.getElementById('leaderboard-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-clear-leaderboard').addEventListener('click', () => {
+      localStorage.removeItem(LB_STORAGE_KEY);
+      renderLeaderboardModal();
+    });
+  }
+
+  // --- Stealth DRM & Anti-Tamper Shield ---
+  function initStealthCopyrightProtection() {
+    const _0xName = decodeURIComponent(escape(window.atob('2YfYtNin2YUg2LrZhtmI2YU=')));
+    const _0xMotto = decodeURIComponent(escape(window.atob('2KjYp9mE2YXZitir2KfZgiDZhtio2YTYuSDYp9mE2K/Zgdin2YI=')));
+
+    try {
+      Object.defineProperty(window, '__ALMAAREF_DRM_PRO_V2__', {
+        value: Object.freeze({
+          author: 'أ.هشام غنوم',
+          school: 'مدرسة المعارف حلقة ثالثة بنين',
+          principal: 'أ.نوال غريب',
+          motto: 'بالميثاق نبلغ الآفاق',
+          edition: 'HORIZON-PRO-V2-8K'
+        }),
+        writable: false,
+        configurable: false,
+        enumerable: false
+      });
+    } catch (e) {}
+
+    const verifyAndSelfHeal = () => {
+      const authorBadge = document.querySelector('.author-badge');
+      const floatSig = document.querySelector('.floating-signature');
+      const holoMotto = document.querySelector('.holo-main-motto');
+
+      if (authorBadge && !authorBadge.textContent.includes(_0xName)) {
+        authorBadge.textContent = 'إعداد: أ.هشام غنوم';
+      }
+      if (floatSig && !floatSig.textContent.includes(_0xName)) {
+        floatSig.innerHTML = '<span class="sig-dot"></span><span>إعداد: أ.هشام غنوم</span>';
+      }
+      if (holoMotto && !holoMotto.textContent.includes('بالميثاق')) {
+        holoMotto.textContent = _0xMotto;
+        holoMotto.setAttribute('data-text', _0xMotto);
+      }
+    };
+
+    const observer = new MutationObserver(verifyAndSelfHeal);
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    setInterval(verifyAndSelfHeal, 2500);
+
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'u' || e.key === 'U' || e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+      }
+    });
+  }
+
+  // --- Secret Encrypted Teacher Analytics Dashboard ---
+  function initSecretEncryptedAnalytics() {
+    const VAULT_STORAGE_KEY = 'AG_HECHAM_ENCRYPTED_TELEMETRY_V2';
+    const WEBHOOK_STORAGE_KEY = 'AG_HECHAM_CLOUD_WEBHOOK_URL';
+    const CIPHER_SALT = 'HECHAM-GHANOUM-ALMAAREF-2026-SECRET-KEY';
+
+    const encryptPayload = (obj) => {
+      try {
+        const jsonStr = encodeURIComponent(JSON.stringify(obj));
+        let xored = '';
+        for (let i = 0; i < jsonStr.length; i++) {
+          xored += String.fromCharCode(jsonStr.charCodeAt(i) ^ CIPHER_SALT.charCodeAt(i % CIPHER_SALT.length));
+        }
+        return window.btoa(xored);
+      } catch (e) { return ''; }
+    };
+
+    const decryptPayload = (cipherText) => {
+      try {
+        if (!cipherText) return [];
+        const raw = window.atob(cipherText);
+        let unxored = '';
+        for (let i = 0; i < raw.length; i++) {
+          unxored += String.fromCharCode(raw.charCodeAt(i) ^ CIPHER_SALT.charCodeAt(i % CIPHER_SALT.length));
+        }
+        return JSON.parse(decodeURIComponent(unxored));
+      } catch (e) { return []; }
+    };
+
+    const detectClientDevice = () => {
+      const ua = navigator.userAgent || '';
+      let deviceCategory = '💻 لابتوب / كمبيوتر';
+      if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+        deviceCategory = '📱 تابلت / iPad';
+      } else if (/Mobile|iPhone|Android.*Mobile|Windows Phone/i.test(ua)) {
+        deviceCategory = '📱 هاتف ذكي (موبايل)';
+      }
+
+      let os = 'Windows';
+      if (/Windows NT 10|Windows NT 11/i.test(ua)) os = 'Windows 10/11';
+      else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS / iPadOS';
+      else if (/Mac OS X/i.test(ua)) os = 'macOS';
+      else if (/Android/i.test(ua)) os = 'Android';
+      else if (/Linux/i.test(ua)) os = 'Linux';
+
+      let browser = 'Browser';
+      if (/Edg\//i.test(ua)) browser = 'Microsoft Edge';
+      else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = 'Google Chrome';
+      else if (/Firefox\//i.test(ua)) browser = 'Mozilla Firefox';
+      else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Apple Safari';
+
+      return {
+        deviceCategory,
+        deviceLabel: `${deviceCategory} (${os})`,
+        browserLabel: `${browser} [${window.screen.width}×${window.screen.height}]`
+      };
+    };
+
+    const detectGeoLocation = async () => {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Dubai';
+      let fallbackLoc = tz.includes('Dubai') ? '🇦🇪 الإمارات العربية المتحدة (UAE)' : `المنطقة: ${tz}`;
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
+        const res = await fetch('https://get.geojs.io/v1/ip/geo.json', { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (res.ok) {
+          const data = await res.json();
+          return `${data.country || 'UAE'}${data.city ? ' - ' + data.city : ''} (${data.ip || ''})`;
+        }
+      } catch (e) {}
+      return fallbackLoc;
+    };
+
+    const loadSessions = () => decryptPayload(localStorage.getItem(VAULT_STORAGE_KEY));
+    const saveSessions = (list) => localStorage.setItem(VAULT_STORAGE_KEY, encryptPayload(list.slice(0, 250)));
+
+    let globalVisitCount = 0;
+    const syncGlobalCloudCounter = async (isNewVisit, sessionRecord) => {
+      try {
+        const endpoint = isNewVisit
+          ? 'https://api.counterapi.dev/v1/almaaref-hecham-ghanoum/science-racer-3d/up'
+          : 'https://api.counterapi.dev/v1/almaaref-hecham-ghanoum/science-racer-3d/';
+        const res = await fetch(endpoint);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data.count === 'number') globalVisitCount = data.count;
+        }
+      } catch (e) {}
+
+      const webhookUrl = localStorage.getItem(WEBHOOK_STORAGE_KEY);
+      if (webhookUrl && sessionRecord) {
+        try {
+          fetch(webhookUrl, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(sessionRecord)
+          });
+        } catch (e) {}
+      }
+    };
+
+    const sessionId = 'PRO-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+    const devInfo = detectClientDevice();
+    const currentSession = {
+      id: sessionId,
+      timestamp: new Date().toLocaleString('ar-AE'),
+      studentName: 'زائر (في الكراج الثلاثي الأبعاد)',
+      status: '🟢 دخل الموقع (PRO V2)',
+      deviceCategory: devInfo.deviceCategory,
+      deviceLabel: devInfo.deviceLabel,
+      browserLabel: devInfo.browserLabel,
+      location: 'جاري تحديد الموقع...',
+      score: 0,
+      accuracy: '-'
+    };
+
+    const sessions = loadSessions();
+    sessions.unshift(currentSession);
+    saveSessions(sessions);
+
+    detectGeoLocation().then((locStr) => {
+      const list = loadSessions();
+      const idx = list.findIndex((s) => s.id === sessionId);
+      if (idx !== -1) {
+        list[idx].location = locStr;
+        saveSessions(list);
+      }
+      syncGlobalCloudCounter(true, list[idx] || currentSession);
+    });
+
+    window.__TELEMETRY_ENGINE__ = {
+      updateSession(patch) {
+        const list = loadSessions();
+        const idx = list.findIndex((s) => s.id === sessionId);
+        if (idx !== -1) {
+          Object.assign(list[idx], patch);
+          saveSessions(list);
+          syncGlobalCloudCounter(false, list[idx]);
+        }
+      }
+    };
+
+    let isUnlocked = false;
+    const verifySecretPin = (val) => ['2026', 'hecham', 'هشام'].includes((val || '').trim().toLowerCase());
+
+    const renderAnalyticsDashboard = () => {
+      const list = loadSessions();
+      const tbody = document.getElementById('secret-analytics-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      let laptopCount = 0, mobileCount = 0, tabletCount = 0;
+      const locSet = new Set();
+
+      list.forEach((s, idx) => {
+        if (s.deviceCategory && s.deviceCategory.includes('تابلت')) tabletCount++;
+        else if (s.deviceCategory && s.deviceCategory.includes('هاتف')) mobileCount++;
+        else laptopCount++;
+
+        if (s.location && !s.location.includes('جاري')) {
+          const shortLoc = s.location.split('(')[0].trim();
+          if (shortLoc) locSet.add(shortLoc);
+        }
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td dir="ltr" style="font-size:0.74rem; color:#cbd5e1;">${s.timestamp}</td>
+          <td style="font-weight:900; color:#fef08a;">${s.studentName}</td>
+          <td>${s.status}</td>
+          <td><span class="badge-device">${s.deviceLabel}</span></td>
+          <td dir="ltr" style="font-size:0.74rem;">${s.browserLabel}</td>
+          <td><span class="badge-loc">${s.location}</span></td>
+          <td style="font-weight:800; color:#34d399;">${s.score ? s.score.toLocaleString('en-US') + ' (' + s.accuracy + ')' : '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('kpi-global-visits').textContent = Math.max(globalVisitCount, list.length).toLocaleString('en-US');
+      document.getElementById('kpi-total-students').textContent = list.length.toLocaleString('en-US');
+      document.getElementById('kpi-devices-breakdown').textContent = `💻 ${laptopCount} | 📱 ${mobileCount} | 📟 ${tabletCount}`;
+      document.getElementById('kpi-locations-breakdown').textContent = Array.from(locSet).slice(0, 2).join(' ، ') || '🇦🇪 الإمارات العربية المتحدة';
+    };
+
+    const openSecretModal = () => {
+      document.getElementById('secret-analytics-modal').classList.remove('hidden');
+      document.getElementById('secret-pin-error').classList.add('hidden');
+      if (isUnlocked) {
+        document.getElementById('secret-pin-gate').classList.add('hidden');
+        document.getElementById('secret-dashboard-panel').classList.remove('hidden');
+        renderAnalyticsDashboard();
+      } else {
+        document.getElementById('secret-pin-gate').classList.remove('hidden');
+        document.getElementById('secret-dashboard-panel').classList.add('hidden');
+        const pinInput = document.getElementById('secret-pin-input');
+        pinInput.value = '';
+        setTimeout(() => pinInput.focus(), 80);
+      }
+    };
+
+    const closeSecretModal = () => document.getElementById('secret-analytics-modal').classList.add('hidden');
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.altKey) && e.shiftKey && (e.key === 'H' || e.key === 'h' || e.code === 'KeyH')) {
+        e.preventDefault();
+        openSecretModal();
+      }
+    });
+
+    let badgeClicks = 0, badgeTimer = null;
+    const authorBadge = document.querySelector('.author-badge');
+    if (authorBadge) {
+      authorBadge.addEventListener('click', () => {
+        badgeClicks += 1;
+        clearTimeout(badgeTimer);
+        if (badgeClicks >= 5) {
+          badgeClicks = 0;
+          openSecretModal();
+        } else {
+          badgeTimer = setTimeout(() => { badgeClicks = 0; }, 1600);
+        }
+      });
+    }
+
+    const unlockHandler = () => {
+      if (verifySecretPin(document.getElementById('secret-pin-input').value)) {
+        isUnlocked = true;
+        document.getElementById('secret-pin-gate').classList.add('hidden');
+        document.getElementById('secret-dashboard-panel').classList.remove('hidden');
+        renderAnalyticsDashboard();
+      } else {
+        document.getElementById('secret-pin-error').classList.remove('hidden');
+      }
+    };
+
+    document.getElementById('btn-secret-unlock').addEventListener('click', unlockHandler);
+    document.getElementById('secret-pin-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        unlockHandler();
+      }
+    });
+    document.getElementById('btn-secret-cancel').addEventListener('click', closeSecretModal);
+    document.getElementById('btn-analytics-close').addEventListener('click', closeSecretModal);
+    document.getElementById('btn-analytics-refresh').addEventListener('click', () => {
+      syncGlobalCloudCounter(false, null).then(renderAnalyticsDashboard);
+    });
+    document.getElementById('btn-save-webhook').addEventListener('click', () => {
+      const url = document.getElementById('cloud-webhook-input').value.trim();
+      localStorage.setItem(WEBHOOK_STORAGE_KEY, url);
+      document.getElementById('cloud-sync-status-text').textContent = url ? '✅ تم تفعيل الربط السحابي!' : 'التخزين المشفر نشط';
+    });
+    document.getElementById('btn-analytics-export-csv').addEventListener('click', () => {
+      const list = loadSessions();
+      const headers = ['رقم', 'التاريخ والوقت', 'اسم الطالب', 'الحالة', 'نوع الجهاز والنظام', 'المتصفح والشاشة', 'الموقع الجغرافي والشبكة', 'السكور', 'الدقة'];
+      const rows = list.map((s, idx) => [
+        idx + 1, `"${s.timestamp}"`, `"${s.studentName}"`, `"${s.status}"`,
+        `"${s.deviceLabel}"`, `"${s.browserLabel}"`, `"${s.location}"`, s.score || 0, `"${s.accuracy || '-'}"`
+      ]);
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `إحصائيات_طلاب_سباق_العلوم_PRO_أ_هشام_غنوم.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+    document.getElementById('btn-analytics-clear').addEventListener('click', () => {
+      localStorage.removeItem(VAULT_STORAGE_KEY);
+      renderAnalyticsDashboard();
+    });
+  }
+
+  // --- Boot Pro V2 Game ---
+  window.addEventListener('DOMContentLoaded', () => {
+    initStealthCopyrightProtection();
+    initSecretEncryptedAnalytics();
+    init3DWorld();
+    initUIEvents();
+    setupKeyboardControls();
+  });
+})();
+
+</script>
+</body>
+</html>
